@@ -620,7 +620,7 @@ function step3(dt){
   if(G.capRun && I<0){ G.capRun.Ah+=-I*dt/3600; G.capRun.Wh+=-I*(E+I*R)*dt/3600; G.capRun.maxI=Math.max(G.capRun.maxI,-I); }
   if(I>0 && G.capRun && !G.ms.cap) G.capRun=null; // recharged before finishing: restart test
   if(I<0) G.Imax=Math.max(G.Imax||0,-I);
-  if(!G.hot && Math.max.apply(null,G.temp)>60){ G.hot=true; mistake("จ่ายกระแสเกินพิกัดเซลล์ ("+G.Imax.toFixed(0)+" A) จนเซลล์ร้อนเกิน 60 °C"); say("err","<b>เซลล์ร้อนเกิน 60 °C</b> กระแส "+G.Imax.toFixed(0)+" A เกินพิกัดเซลล์ 32650 (ราว 3C = 18 A) แม้ BMS รับได้ 40 A แต่ BMS รุ่นนี้ไม่มีเซนเซอร์อุณหภูมิ จึงไม่ตัด ต้องเลือกโหลดให้เหมาะกับเซลล์"); }
+  if(!G.hot && Math.max.apply(null,G.temp)>60){ G.hot=true; mistake("จ่ายกระแสเกินพิกัดเซลล์ ("+G.Imax.toFixed(0)+" A) จนเซลล์ร้อนเกิน 60 °C"); say("err","<b>เซลล์ร้อนเกิน 60 °C</b> กระแส "+G.Imax.toFixed(0)+" A เกินพิกัดเซลล์ 32650 (ราว 3C = 18 A) แม้ BMS รับได้ 40 A แต่ BMS รุ่นนี้ไม่มีเซ็นเซอร์อุณหภูมิ จึงไม่ตัด ต้องเลือกโหลดให้เหมาะกับเซลล์"); }
   G.I=I; G.t+=dt;
   var last=G.hist[G.hist.length-1];
   if(!last || G.t-last.t>=Math.max(5,G.speed/30)) { G.hist.push({t:G.t, v:[0,1,2,3].map(function(i){ return vCell(i,I); }), I:I}); if(G.hist.length>1500) G.hist=G.hist.filter(function(_,k){ return k%2===0; }); }
