@@ -69,7 +69,18 @@ function show(e,c,click){
   if(!title&&!extra&&!c.cv&&!click&&(!c.svg||t===c.svg))return hide();
   var h=body(title,c.P,extra,inter&&!pk&&!click?'คลิกเพื่อดูรายละเอียด':'');if(!h)return hide();
   tip.innerHTML=h;place(e.clientX,e.clientY)}
-/* แสดงเมื่อคลิกหรือแตะเท่านั้น ไม่แสดงเมื่อชี้เมาส์ */
+/* โหมดชี้แล้วขึ้น เปิด/ปิดได้ด้วยปุ่มมุมขวาล่าง (จำค่าไว้ในเครื่อง) ปิดแล้วต้องคลิกหรือแตะ */
+var HK='mgzs-hover';try{window.MGHOVER=localStorage.getItem(HK)!=='0'}catch(_){window.MGHOVER=true}
+function hbtn(){if((matchMedia('(hover:none)').matches&&navigator.maxTouchPoints>0)||D.getElementById('mgHov'))return;var b=D.createElement('button');b.id='mgHov';b.type='button';b.style.cssText='position:fixed;right:8px;bottom:2px;z-index:12;font-size:11px;line-height:1.2;padding:2px 9px;border-radius:999px;cursor:pointer';
+function lab(){b.textContent='ชี้แล้วขึ้น: '+(window.MGHOVER?'เปิด':'ปิด');b.setAttribute('aria-pressed',window.MGHOVER);b.title=window.MGHOVER?'ชี้เมาส์ที่ชิ้นส่วนแล้วคำอธิบายขึ้นเอง กดเพื่อปิด':'ต้องคลิกที่ชิ้นส่วนก่อนจึงมีคำอธิบาย กดเพื่อเปิด'}
+b.addEventListener('click',function(e){e.stopPropagation();window.MGHOVER=!window.MGHOVER;try{localStorage.setItem(HK,window.MGHOVER?'1':'0')}catch(_){}lab();hide();['mapTip','v3tip'].forEach(function(i){var t=D.getElementById(i);if(t)t.style.display='none'})});lab();D.body.appendChild(b)}
+if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',hbtn);else hbtn();
+D.addEventListener('pointermove',function(e){
+  if(!window.MGHOVER||e.pointerType!=='mouse'||pinned)return;if(show.ct&&Date.now()-show.ct<5000&&Math.abs(e.clientX-show.cx)+Math.abs(e.clientY-show.cy)<16)return;var c=ctx(e.target);clearTimeout(timer);
+  if(!c){if(tip&&tip.style.display!=='none')hide();show.sig=null;return}
+  if(tip&&tip.style.display!=='none'&&lastEl===e.target){place(e.clientX,e.clientY);return}
+  timer=setTimeout(function(){lastEl=e.target;show(e,c,false)},c.cv?420:130)},true);
+D.addEventListener('pointerleave',function(){clearTimeout(timer)},true);
 D.addEventListener('click',function(e){
   if(show.busy||!e.isTrusted)return;var c=ctx(e.target);clearTimeout(timer);
   if(!c){if(!e.target.closest||!e.target.closest('#mgTip'))hide();return}
