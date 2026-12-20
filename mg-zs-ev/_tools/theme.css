@@ -1,0 +1,121 @@
+/* MG ZS EV lesson set — shared theme v2: fit a 16:9 desktop screen without page scroll + refined diagram styling */
+:root{--shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.08);--glow:color-mix(in srgb,var(--accent) 50%,transparent)}
+@media (prefers-color-scheme:dark){:root{--shadow:0 1px 2px rgba(0,0,0,.45),0 10px 28px rgba(0,0,0,.38)}}
+body{background:radial-gradient(1100px 520px at 8% -12%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 62%),radial-gradient(900px 480px at 100% 110%,color-mix(in srgb,var(--dc,#e8590c) 7%,transparent),transparent 60%),var(--bg);background-attachment:fixed}
+.card{box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--line) 75%,transparent)}
+.card.stage,.v3wrap{background:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--mute) 24%,transparent) 1px,transparent 1.6px) 0 0/26px 26px,linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 93%,var(--accent)))}
+button{transition:background .15s,border-color .15s,box-shadow .15s,transform .05s}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:active:not(:disabled){transform:translateY(1px)}
+button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 14%,var(--card))}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=range],input[type=checkbox]{accent-color:var(--accent)}
+.tabs button{box-shadow:var(--shadow)}
+.tabs button[aria-selected=true]{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 70%,#7048e8))!important;border-color:transparent!important}
+.sitenav a{transition:background .15s,border-color .15s}.sitenav a:hover{border-color:var(--accent)}
+.sitenav a.cur{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+@media (prefers-color-scheme:dark){.sitenav a.cur{color:#0c1419!important}}
+.ro div{border:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.verdict{border-radius:10px;background:color-mix(in srgb,var(--on) 7%,var(--bg))!important}.verdict.bad{background:color-mix(in srgb,var(--hot) 8%,var(--bg))!important}
+.side h2{letter-spacing:-.1px}
+.credit{backdrop-filter:blur(6px)}
+/* diagrams */
+svg.d,svg.diag{shape-rendering:geometricPrecision;text-rendering:optimizeLegibility}
+svg.d .blk{fill:color-mix(in srgb,var(--card) 90%,var(--accent));stroke:color-mix(in srgb,var(--mute) 65%,transparent);stroke-width:1.5;filter:drop-shadow(0 2px 3px rgba(16,24,40,.18));transition:fill .2s,stroke .2s}
+svg.d .blk.hl{fill:var(--hl);stroke:var(--accent);stroke-width:3;filter:drop-shadow(0 0 7px var(--glow))}
+svg.d .mod rect,svg.d .io rect{filter:drop-shadow(0 1.5px 2.5px rgba(16,24,40,.16));transition:fill .2s,stroke .2s}
+svg.d .mod.hl rect,svg.d .io.hl rect{filter:drop-shadow(0 0 7px var(--glow))}
+svg.d .tp circle,svg.d .pinc,svg.d .fz rect{filter:drop-shadow(0 1.5px 2px rgba(16,24,40,.2))}
+svg.d .bus{filter:drop-shadow(0 1px 2px rgba(16,24,40,.25))}
+svg.d .pipe{opacity:.34}
+svg.d .flow.on{filter:drop-shadow(0 0 3px rgba(255,255,255,.7))}
+svg.d .s{letter-spacing:.1px}
+svg.d .st rect,svg.d .bn rect,svg.d .zn rect.blk{cursor:pointer}
+.list th{backdrop-filter:blur(4px)}
+.list tbody tr:nth-child(even){background:color-mix(in srgb,var(--bg) 55%,transparent)}
+/* one-screen layout on desktop 16:9 */
+@media (min-width:901px) and (min-height:440px){
+html,body{height:100%}
+body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:26px!important}
+.sitenav{flex:none;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;max-width:none!important;width:100%;padding:6px 22px 0!important;gap:5px!important;font-size:12.5px!important}
+.sitenav::-webkit-scrollbar{display:none}
+.sitenav a,.sitenav .brand{flex:none;white-space:nowrap}.sitenav a{padding:3px 8px!important}
+@media (max-width:1500px){.sitenav{font-size:11.5px!important;gap:3px!important;padding:6px 12px 0!important}.sitenav a{padding:3px 6px!important}.sitenav .brand{display:none}}
+.sitenav a.home{margin-left:auto}
+header{flex:none;max-width:none!important;width:100%;padding:6px 22px 0!important}
+header h1{font-size:19px!important;margin:0!important;line-height:1.3}
+header p{display:none}
+.tabs{flex:none;max-width:none!important;width:100%;margin:6px 0 0!important;padding:0 22px!important}
+.tabs button{padding:5px 14px!important;font-size:14px}
+main{flex:1;min-height:0;max-width:none!important;width:100%;padding:8px 22px 8px!important;display:flex;flex-direction:column}
+section.panel.on{flex:1;min-height:0;overflow:auto;align-items:stretch!important;grid-template-rows:minmax(0,1fr)}
+.card.stage{height:auto!important;min-height:0!important}
+.side{max-height:none!important;min-height:0;overflow:auto;padding-right:2px}
+/* page 00 */
+main:has(#p-3d) #p-flow.on,#p-3d.on{display:flex!important;flex-direction:column;overflow:hidden}
+main:has(#p-3d) #p-flow .modes{flex:none;margin-bottom:8px}main:has(#p-3d) #p-flow .modes button{padding:5px 12px}
+main:has(#p-3d) #p-flow>.stage{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+main:has(#p-3d) #p-flow>.stage>*{min-height:0;overflow:auto}
+main:has(#p-3d) #p-flow>.stage{align-items:stretch!important}
+main:has(#p-3d) #p-flow>.stage>.card:first-child{display:flex;flex-direction:column;overflow:hidden}
+main:has(#p-3d) #p-flow svg.diag{width:100%;flex:1;min-height:0;height:auto;display:block}
+main:has(#p-3d) #p-flow .legend{flex:none}
+#p-3d #v3bar,#p-3d #v3sigbar{flex:none;margin:0 0 5px;gap:5px}
+#p-3d #v3bar button,#p-3d #v3sigbar button{padding:4px 10px;font-size:13px}
+#p-3d #v3flow,#p-3d #v3sig{flex:none;margin:0 0 5px;font-size:13px;min-height:0}
+#p-3d .v3grid{flex:1;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
+#p-3d .v3wrap{min-height:0}#p-3d #v3{height:100%!important;min-height:0!important}
+#p-3d #v3info{overflow:auto;min-height:0}
+#p-3d #v3leg{flex:none;margin-top:5px;font-size:12px;gap:10px}
+#p-3d>p:last-of-type{display:none}
+}
+
+/* page-00 flow diagram */
+svg.diag .box{fill:color-mix(in srgb,var(--card) 90%,var(--accent));stroke:color-mix(in srgb,var(--line) 55%,var(--accent));stroke-width:1.6;filter:drop-shadow(0 2px 3px rgba(0,0,0,.13))}
+svg.diag .sub{fill:color-mix(in srgb,var(--card) 96%,var(--ink));stroke:color-mix(in srgb,var(--line) 70%,var(--accent))}
+svg.diag text{font-weight:500}svg.diag text.s{font-weight:400}
+svg.diag .pth{opacity:.3}svg.diag .pth.done{opacity:.6}svg.diag .pth.on{opacity:1;filter:drop-shadow(0 0 3px currentColor)}
+svg.diag .pth.dc{color:var(--dc)}svg.diag .pth.ac{color:var(--ac)}svg.diag .pth.sig{color:var(--sig)}svg.diag .pth.mech{color:var(--mech)}
+svg.diag .comp.hl .box{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent) 60%,transparent))}
+html.fit16{height:100%;overflow:hidden}html.fit16 body{margin:0!important;max-width:none!important}
+.side{overflow-x:hidden}.side>*,.side .card>*{min-width:0;max-width:100%}
+/* v3: gradient blocks, rounded lines */
+svg.d .blk,svg.diag .box{fill:url(#mgBlk)}
+svg.d .blk.hl,svg.diag .comp.hl .box{fill:url(#mgHl)}
+svg.d path,svg.d line,svg.d polyline,svg.diag path{stroke-linecap:round;stroke-linejoin:round}
+svg.d .flow{stroke-linecap:round}
+svg.d text{letter-spacing:.1px}
+.card.stage{border-radius:16px}
+.side .card{border-left:3px solid color-mix(in srgb,var(--accent) 55%,transparent)}
+.side h2{color:color-mix(in srgb,var(--ink) 80%,var(--accent))}
+/* phone landscape: shorter stage, no title row */
+html.fitS header h1{display:none}html.fitS header{padding-top:2px!important;padding-bottom:2px!important}
+html.fitS .tabs button{padding:4px 10px!important;font-size:12.5px!important}
+html.fitS section.panel.on{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)!important}
+/* phone portrait */
+@media (max-width:900px){
+html.fitP .sitenav{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;font-size:12px!important;gap:4px!important;padding:6px 10px 0!important}
+html.fitP .sitenav::-webkit-scrollbar,html.fitP .tabs::-webkit-scrollbar{display:none}
+html.fitP .sitenav a,html.fitP .sitenav .brand{flex:none;white-space:nowrap}html.fitP .sitenav a{padding:4px 8px!important}html.fitP .sitenav .brand{display:none}
+html.fitP header h1{font-size:17px!important;margin:6px 0 4px!important;line-height:1.3}html.fitP header p{display:none}
+html.fitP .tabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:5px;gap:6px!important}
+html.fitP .tabs button{flex:none;white-space:nowrap;padding:6px 11px!important;font-size:13px!important}
+html.fitP .card.stage{height:auto!important;min-height:0!important;overflow-x:auto;padding:8px!important}
+html.fitP .card.stage>svg.d{width:max(100%,680px)!important;height:auto!important;max-width:none!important;display:block}
+html.fitP .card.stage:has(canvas){height:56vh!important;overflow:hidden}
+html.fitP .card.stage:has(>svg.d)::before{content:'↔ เลื่อนซ้าย-ขวาเพื่อดูผังเต็ม หรือหมุนจอเป็นแนวนอน';display:block;position:sticky;left:0;font-size:11px;color:var(--mute);margin-bottom:4px}
+html.fitP .card:has(>svg.diag){overflow-x:auto}html.fitP svg.diag{width:max(100%,660px)!important;max-width:none}
+html.fitP .card:has(>table),html.fitP .card:has(>.list){overflow-x:auto}
+html.fitP .modes,html.fitP #v3bar,html.fitP #v3sigbar{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+html.fitP .modes button,html.fitP #v3bar button,html.fitP #v3sigbar button{flex:none;white-space:nowrap}
+html.fitP #v3{height:52vh!important;min-height:0!important}
+html.fitP body{padding-bottom:34px}
+html.fitP .card.stage:has(table){max-height:70vh;overflow:auto}html.fitP .card.stage table{min-width:600px}
+}
+html.fitS #v3bar,html.fitS #v3sigbar,html.fitS .modes{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+html.fitS #v3bar button,html.fitS #v3sigbar button,html.fitS .modes button{flex:none;white-space:nowrap;padding:3px 9px!important;font-size:12px!important}
+html.fitS #v3flow,html.fitS #v3sig{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px!important}
+html.fitS #v3leg{display:none}html.fitS .hint{display:none}
+html.fitS #v3flow{display:none}
+label.tg,label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex!important;justify-content:flex-start!important;align-items:center;gap:8px;text-align:left}
+label.tg>input,label:has(>input[type=checkbox])>input{flex:none;margin:0}

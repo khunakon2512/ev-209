@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>มอเตอร์ DC แบบมีแปรงถ่าน (16:9)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* 16:9 landscape version (projector / PowerPoint): motor view on the left, readouts, controls and tabs on the right; the whole frame scales with the window. Was: one phone screen. End view of the motor on top (magnets, coil, commutator, brushes, battery), live numbers, controls, then a tabbed panel (graph / how it works / quiz). Same palette as the BLDC media. */
+:root{
+  --bg:#f5f6f2; --surface:#ffffff; --surface2:#eceee9; --ink:#1c2230; --muted:#5a6475; --line:#d9dde4; --accent:#0f766e;
+  --north:#d9482b; --south:#2878b5; --force:#7B3FBF; --cur:#E0A100; --copper:#b8733a; --brush:#3b3f46;
+  --font-display:"Kanit",system-ui,sans-serif; --font-body:"Sarabun",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#11151c; --surface:#192029; --surface2:#222b36; --ink:#e7ebf2; --muted:#9aa5b6; --line:#2d3746; --accent:#2dd4bf;
+    --north:#f2704f; --south:#5aa5e0; --force:#b48cf0; --cur:#f2c14e; --copper:#d9955a; --brush:#9aa3ad; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#11151c; --surface:#192029; --surface2:#222b36; --ink:#e7ebf2; --muted:#9aa5b6; --line:#2d3746; --accent:#2dd4bf;
+  --north:#f2704f; --south:#5aa5e0; --force:#b48cf0; --cur:#f2c14e; --copper:#d9955a; --brush:#9aa3ad; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);line-height:1.35;overflow:hidden;display:grid;place-items:center;
+  --fw:min(100vw,177.78vh); font-size:calc(var(--fw)*0.0125)}
+.app{width:var(--fw);height:calc(var(--fw)*0.5625);padding:1.4em 1.6em 0.8em;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:1.4em;row-gap:0.6em}
+.app > h1{grid-column:1/-1}
+.left{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:0.5em;min-height:0}
+.right{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:0.5em;min-height:0}
+.app > .credit{grid-column:1/-1}
+h1{font-family:var(--font-display);font-weight:600;font-size:1.55em;line-height:1.2;margin:0}
+h1 small{display:block;font-family:var(--font-body);font-weight:500;font-size:0.6em;color:var(--muted)}
+.stage{flex:1 1 0;min-height:0;position:relative}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+.nums{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.num{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px 4px;text-align:center}
+.num small{display:block;font-size:0.8em;color:var(--muted)}
+.num b{font-family:var(--font-display);font-weight:500;font-size:1.25em;font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:10px}
+.row label{font-weight:600;white-space:nowrap;min-width:6.5em;font-size:1em}
+.row input{flex:1;min-width:0;accent-color:var(--accent);height:1.8em}
+.row output{font-variant-numeric:tabular-nums;font-weight:600;min-width:4.2em;text-align:right;font-size:1em}
+.btns{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+button{font:inherit;font-weight:500;color:var(--ink);background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:5px 4px;cursor:pointer;min-height:2.6em;line-height:1.2;font-size:0.95em}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.tabs{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-bottom:1px solid var(--line)}
+.tabs button{border:none;border-bottom:3px solid transparent;border-radius:0;background:none;min-height:2.2em;font-weight:600;color:var(--muted)}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);background:none}
+.panel{flex:1 1 0;min-height:0;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.panel[hidden]{display:none}
+#graph{display:block;width:100%;height:100%;min-height:0}
+.panel ol{margin:0;padding-left:1.4em;font-size:0.95em}
+.panel li{margin-bottom:3px}
+.q p{font-weight:600;margin:0 0 6px}
+.opts{display:flex;flex-direction:column;gap:5px}
+.opts button{text-align:left;padding:5px 10px}
+.opts button.right{border-color:#2f9a57;border-width:2px}
+.opts button.wrong{border-color:var(--north);opacity:.7}
+.fb{margin-top:5px;color:var(--muted);font-size:0.92em;min-height:1.3em}
+.qnav{display:flex;justify-content:space-between;align-items:center;margin-top:4px;color:var(--muted);font-size:0.9em}
+.qnav button{min-height:2.2em;padding:2px 12px}
+.coilsel{flex:none;display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:5px;align-items:center}
+.coilsel span{font-weight:600;font-size:1em}
+.coilsel button{min-height:2.6em;padding:2px}
+.coilsel button small{display:block;font-size:0.78em;font-weight:400;opacity:.85}
+.credit{flex:none;margin:0;text-align:center;font-size:0.8em;color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="app">
+  <h1>มอเตอร์ DC แบบมีแปรงถ่าน ทำงานอย่างไร<small>มองจากปลายเพลา · แม่เหล็ก N ซ้าย S ขวา · เลือกจำนวนขดลวดและซีกคอมมิวเตเตอร์ได้</small></h1>
+  <div class="left">
+  <div class="stage"><canvas id="cv" role="img" aria-label="ภาพมอเตอร์ DC มองจากปลายเพลา แสดงแม่เหล็ก ขดลวด คอมมิวเตเตอร์ แปรงถ่าน และแรงบนขดลวด"></canvas></div>
+  <div class="nums">
+    <div class="num"><small>ความเร็ว</small><b id="nRpm">0</b></div>
+    <div class="num"><small>กระแส</small><b id="nI">0</b></div>
+    <div class="num"><small>แรงบิด</small><b id="nT">0</b></div>
+    <div class="num"><small>แรงดันย้อนกลับ</small><b id="nE">0</b></div>
+  </div>
+  </div>
+  <div class="right">
+  <div class="row"><label for="volt">แรงดันแบต</label><input id="volt" type="range" min="0" max="12" step="0.5" value="6"><output id="voltOut">6.0 V</output></div>
+  <div class="row"><label for="load">ภาระที่เพลา</label><input id="load" type="range" min="0" max="3" step="0.1" value="0.8"><output id="loadOut">0.8 Nm</output></div>
+  <div class="btns">
+    <button id="bRev" aria-pressed="false">กลับขั้วแบต</button>
+    <button id="bComm" aria-pressed="true">มีคอมมิวเตเตอร์</button>
+    <button id="bPlay" aria-pressed="false">หยุด</button>
+    <button id="bStep">หมุนทีละ 45°</button>
+  </div>
+  <div class="coilsel" role="group" aria-label="จำนวนขดลวดและซีกคอมมิวเตเตอร์">
+    <span>ขดลวด</span>
+    <button data-n="1" aria-pressed="true">1 ขด<small>2 ซีก</small></button>
+    <button data-n="2" aria-pressed="false">2 ขด<small>4 ซีก</small></button>
+    <button data-n="3" aria-pressed="false">3 ขด<small>6 ซีก</small></button>
+    <button data-n="4" aria-pressed="false">4 ขด<small>8 ซีก</small></button>
+  </div>
+  <div class="tabs" role="tablist" aria-label="หัวข้อ">
+    <button role="tab" id="t0" aria-selected="true" aria-controls="p0">กราฟ</button>
+    <button role="tab" id="t1" aria-selected="false" aria-controls="p1">หลักการ</button>
+    <button role="tab" id="t2" aria-selected="false" aria-controls="p2">ทดสอบ</button>
+  </div>
+  <section class="panel" id="p0" role="tabpanel" aria-labelledby="t0"><canvas id="graph" role="img" aria-label="กราฟแรงบิดและกระแสตามมุมของขดลวด"></canvas></section>
+  <section class="panel" id="p1" role="tabpanel" aria-labelledby="t1" hidden>
+    <ol>
+      <li>แบตเตอรี่จ่ายกระแสผ่าน<b>แปรงถ่าน</b>ซึ่งอยู่กับที่ เข้าสู่<b>คอมมิวเตเตอร์</b>ที่หมุนไปกับขดลวด</li>
+      <li>ด้านขดลวดที่มีกระแสอยู่ในสนามแม่เหล็ก จึงถูกแรง F = BIL ด้านหนึ่งถูกดันขึ้น อีกด้านถูกดันลง เกิดแรงบิดหมุนขดลวด</li>
+      <li>แรงบิดมากสุดเมื่อขดลวดนอนแนวเดียวกับสนาม และเป็นศูนย์เมื่อขดลวดตั้งฉากกับสนาม ในกราฟจะเห็นกระแสในขดลวดกลับทิศทุกครึ่งรอบ แต่แรงบิดเป็นบวกตลอด</li>
+      <li>พอขดลวดหมุนผ่านแนวตั้ง ร่องของคอมมิวเตเตอร์ผ่านแปรงถ่าน กระแสในขดลวดจึง<b>กลับทิศ</b> แรงบิดยังหมุนทางเดิม</li>
+      <li>เมื่อหมุนเร็วขึ้น ขดลวดก็เป็นเครื่องกำเนิดไปด้วย เกิด<b>แรงดันย้อนกลับ</b> E = kω ต้านแบต กระแสจึงลดลง I = (V − E) / R</li>
+      <li>ลองกด "มีคอมมิวเตเตอร์" ให้กลายเป็นวงแหวนธรรมดา มอเตอร์จะแกว่งแล้วหยุดที่แนวตั้ง เพราะกระแสไม่กลับทิศ</li>
+      <li>เพิ่มจำนวนขดและซีกคอมมิวเตเตอร์ แปรงถ่านจะจ่ายกระแสให้ขดที่นอนใกล้แนวสนามที่สุดเสมอ แรงบิดจึงเรียบขึ้น ไม่มีจุดบอด และออกตัวได้ทุกตำแหน่ง มอเตอร์จริงจึงมีหลายสิบซีก</li>
+    </ol>
+  </section>
+  <section class="panel" id="p2" role="tabpanel" aria-labelledby="t2" hidden><div class="q" id="quiz"></div></section>
+  </div>
+  <p class="credit">จัดทำโดย หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี</p>
+</main>
+<script>
+(function(){
+  "use strict";
+  var TAU=Math.PI*2, RAD=Math.PI/180;
+  function css(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function clamp(v,a,b){ return v<a?a:v>b?b:v; }
+  function $(id){ return document.getElementById(id); }
+
+  // ---------- motor model (slow motor so the eye can follow) ----------
+  var K=3.0, R=2.0, J=0.06, Bv=0.02, FRIC=0.15;   // Nm/A, ohm, kg m2, Nm s, coulomb friction Nm
+  var st={N:1, i1:0, th:0.3, w:0, V:6, load:0.8, rev:false, comm:true, play:true, stepLeft:0, I:0, T:0, E:0, s1:1, hist:[]};
+
+  // ขดลวด N ขด วางห่างกัน 180/N องศา คอมมิวเตเตอร์ 2N ซีก แปรงถ่านแตะได้ทีละคู่ซีก จึงมีกระแสเฉพาะขดที่นอนใกล้แนวสนามที่สุด
+  function coilState(k){
+    var pol=st.rev?-1:1, thk=st.th+k*Math.PI/st.N;
+    if(!st.comm) return {th:thk, s:pol, on:true};
+    var d=((thk+Math.PI/2)%Math.PI+Math.PI)%Math.PI-Math.PI/2;
+    return {th:thk, s:(Math.cos(thk)>=0?1:-1)*pol, on:Math.abs(d)<Math.PI/(2*st.N)};
+  }
+  function step(dt){
+    var Tm=0, Ibat=0, E=0, i1=0;
+    for(var k=0;k<st.N;k++){
+      var cs=coilState(k); if(!cs.on){ if(k===0) i1=0; continue; }
+      var g=Math.cos(cs.th)*cs.s, e=K*st.w*g, I=(st.V-e)/R;   // กระแสในทิศ s
+      Tm+=K*I*g; Ibat+=I; E=e; if(k===0) i1=I*cs.s;
+    }
+    var Tl=st.load*Math.sign(st.w||Tm||0)+FRIC*Math.sign(st.w);
+    if(Math.abs(st.w)<0.02 && Math.abs(Tm)<=st.load+FRIC){ st.w=0; Tl=Tm; }
+    st.w+=(Tm-Tl-Bv*st.w)/J*dt;
+    st.th+=st.w*dt;
+    st.I=Ibat; st.T=Tm; st.E=E; st.i1=i1;
+  }
+
+  // ---------- drawing ----------
+  var cv=$("cv"), c=cv.getContext("2d"), W=0,H=0,DPR=1,Z=1;
+  function resize(){ DPR=Math.min(2,window.devicePixelRatio||1); Z=Math.max(0.6,document.querySelector(".app").clientWidth/1280); cv.width=Math.round(cv.clientWidth*DPR); cv.height=Math.round(cv.clientHeight*DPR); W=cv.clientWidth/Z; H=cv.clientHeight/Z; var g=$("graph"); g.width=Math.round(g.clientWidth*DPR); g.height=Math.round(g.clientHeight*DPR); }
+  window.addEventListener("resize",resize); if(window.ResizeObserver){ var ro=new ResizeObserver(resize); ro.observe(cv); ro.observe($("graph")); }
+  function arrow(x1,y1,x2,y2,col,w,h){ var a=Math.atan2(y2-y1,x2-x1); h=h||10; c.strokeStyle=col; c.fillStyle=col; c.lineWidth=w; c.lineCap="round"; c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2-h*0.7*Math.cos(a),y2-h*0.7*Math.sin(a)); c.stroke(); c.beginPath(); c.moveTo(x2,y2); c.lineTo(x2-h*Math.cos(a-0.42),y2-h*Math.sin(a-0.42)); c.lineTo(x2-h*Math.cos(a+0.42),y2-h*Math.sin(a+0.42)); c.closePath(); c.fill(); c.lineCap="butt"; }
+  function txt(s,x,y,col,size,al,bold){ c.font=(bold?"600 ":"500 ")+size+"px Sarabun, sans-serif"; c.fillStyle=col; c.textAlign=al||"center"; c.textBaseline="middle"; c.fillText(s,x,y); }
+
+  function draw(){
+    c.setTransform(DPR*Z,0,0,DPR*Z,0,0); c.clearRect(0,0,W,H);
+    var ink=css("--ink"), mu=css("--muted"), line=css("--line");
+    var cx=W/2, cy=H*0.44, S=Math.min(W*0.46,H*0.42);
+    var magW=S*0.32, gapR=S*0.62;
+    // magnets (pole shoes)
+    c.fillStyle=css("--north"); c.beginPath(); c.moveTo(cx-S,cy-S*0.62); c.lineTo(cx-gapR*0.72,cy-S*0.62); c.arc(cx,cy,gapR,Math.PI+0.9,Math.PI-0.9,true); c.lineTo(cx-S,cy+S*0.62); c.closePath(); c.fill();
+    c.fillStyle=css("--south"); c.beginPath(); c.moveTo(cx+S,cy-S*0.62); c.lineTo(cx+gapR*0.72,cy-S*0.62); c.arc(cx,cy,gapR,-0.9,0.9,false); c.lineTo(cx+S,cy+S*0.62); c.closePath(); c.fill();
+    txt("N",cx-S*0.86,cy,"#fff",Math.round(S*0.16),"center",true); txt("S",cx+S*0.86,cy,"#fff",Math.round(S*0.16),"center",true);
+    // field lines
+    c.globalAlpha=0.5; for(var k=-2;k<=2;k++){ var yy=cy+k*S*0.2; arrow(cx-gapR*0.95,yy,cx+gapR*0.95,yy,css("--accent"),1.5,8); } c.globalAlpha=1;
+    txt("สนาม B",cx,cy-S*0.5,css("--accent"),12,"center",true);
+
+    // coils (end view): each coil = two conductor ends joined by a line
+    var r=gapR*0.78, th=st.th, on=Math.abs(st.V)>0.01;
+    for(var k=0;k<st.N;k++){
+      var cs=coilState(k), a=cs.th, act=cs.on&&on;
+      var x1=cx+r*Math.cos(a), y1=cy-r*Math.sin(a), x2=cx-r*Math.cos(a), y2=cy+r*Math.sin(a);
+      c.globalAlpha=act?1:0.35;
+      c.strokeStyle=css("--copper"); c.lineWidth=5; c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke();
+      [[x1,y1,cs.s],[x2,y2,-cs.s]].forEach(function(p){
+        var cr=Math.max(9,S*(st.N>2?0.07:0.085));
+        c.beginPath(); c.arc(p[0],p[1],cr,0,TAU); c.fillStyle=css("--surface"); c.fill(); c.lineWidth=3; c.strokeStyle=css("--copper"); c.stroke();
+        if(act){
+          c.fillStyle=ink; c.strokeStyle=ink;
+          if(p[2]>0){ c.beginPath(); c.arc(p[0],p[1],cr*0.3,0,TAU); c.fill(); }
+          else { c.lineWidth=3; c.beginPath(); c.moveTo(p[0]-cr*0.45,p[1]-cr*0.45); c.lineTo(p[0]+cr*0.45,p[1]+cr*0.45); c.moveTo(p[0]+cr*0.45,p[1]-cr*0.45); c.lineTo(p[0]-cr*0.45,p[1]+cr*0.45); c.stroke(); }
+          var Imag=Math.abs(st.I);
+          if(Imag>0.02){ var len=clamp(Imag*S*0.09,14,S*0.5), dir=p[2]>0?-1:1;
+            arrow(p[0],p[1]+dir*(cr+2),p[0],p[1]+dir*(cr+2+len),css("--force"),4,12);
+            txt("F",p[0]+cr+8,p[1]+dir*(cr+len*0.6),css("--force"),15,"left",true); }
+        }
+      });
+      c.globalAlpha=1;
+    }
+    // shaft + commutator
+    var cr2=S*0.2;
+    var segA=css("--copper");
+    if(st.comm){
+      var nS=2*st.N, half=Math.PI/nS, gap=Math.min(0.12,half*0.25);
+      for(var j=0;j<nS;j++){
+        var a0=-(th+j*Math.PI/st.N), live=coilState(j%st.N).on;
+        c.beginPath(); c.arc(cx,cy,cr2,a0-half+gap,a0+half-gap); c.arc(cx,cy,cr2*0.55,a0+half-gap*1.6,a0-half+gap*1.6,true); c.closePath();
+        c.fillStyle=live?(j<st.N?segA:"#d9a066"):css("--surface2"); c.fill(); c.strokeStyle=ink; c.lineWidth=1; c.stroke();
+      }
+    } else {
+      c.beginPath(); c.arc(cx,cy,cr2,0,TAU); c.arc(cx,cy,cr2*0.55,0,TAU,true); c.fillStyle=segA; c.fill(); c.strokeStyle=ink; c.lineWidth=1; c.stroke();
+    }
+    c.beginPath(); c.arc(cx,cy,cr2*0.38,0,TAU); c.fillStyle=ink; c.fill();
+    // brushes (fixed, left and right of commutator)
+    var bw=S*0.12, bh=S*0.16, pol=st.rev?-1:1;
+    [[1,"+"],[-1,"−"]].forEach(function(b){
+      var side=b[0], bx=cx+side*(cr2+bw/2+1);
+      c.fillStyle=css("--brush"); c.fillRect(bx-bw/2,cy-bh/2,bw,bh);
+      var sign = side*pol>0?"+":"−";
+      txt(sign,bx,cy-bh/2-10,sign==="+"?css("--north"):css("--south"),15,"center",true);
+    });
+    // wires to battery
+    var by=cy+S*0.98, bxL=cx-S*0.35, bxR=cx+S*0.35;
+    c.strokeStyle=css("--cur"); c.lineWidth=2.5;
+    c.beginPath(); c.moveTo(cx-cr2-bw,cy); c.lineTo(cx-cr2-bw-6,cy); c.lineTo(cx-cr2-bw-6,cy+S*0.52); c.lineTo(bxL,cy+S*0.52); c.lineTo(bxL,by); c.lineTo(cx-14,by); c.stroke();
+    c.beginPath(); c.moveTo(cx+cr2+bw,cy); c.lineTo(cx+cr2+bw+6,cy); c.lineTo(cx+cr2+bw+6,cy+S*0.52); c.lineTo(bxR,cy+S*0.52); c.lineTo(bxR,by); c.lineTo(cx+14,by); c.stroke();
+    // battery symbol (long plate = +)
+    var longOnRight=!st.rev;
+    c.strokeStyle=ink; c.lineWidth=3;
+    c.beginPath(); c.moveTo(cx+(longOnRight?8:-8),by-14); c.lineTo(cx+(longOnRight?8:-8),by+14); c.stroke();
+    c.lineWidth=5; c.beginPath(); c.moveTo(cx+(longOnRight?-8:8),by-7); c.lineTo(cx+(longOnRight?-8:8),by+7); c.stroke();
+    txt(st.V.toFixed(1)+" V",cx,by+26,ink,13,"center",true);
+    txt("แปรงถ่าน 2 ก้อน (อยู่กับที่) ต่อเข้าแบต",cx,cy+S*0.72,mu,11.5,"center",true);
+    txt(st.comm?"คอมมิวเตเตอร์ "+(2*st.N)+" ซีก · ขดสีจาง = ซีกไม่แตะแปรง ไม่มีกระแส":"วงแหวนต่อเนื่อง (ไม่สลับกระแส)",cx,cy-S*0.92,mu,12,"center",true);
+    // torque direction indicator
+    if(Math.abs(st.w)>0.05){
+      var ccw=st.w>0, rr=gapR*1.08, a0=ccw?-0.8:-2.35, a1=ccw?-2.35:-0.8;
+      c.strokeStyle=css("--accent"); c.lineWidth=3; c.beginPath(); c.arc(cx,cy,rr,a0,a1,ccw); c.stroke();
+      var pa=a1+(ccw?0.18:-0.18);
+      arrow(cx+rr*Math.cos(pa),cy+rr*Math.sin(pa),cx+rr*Math.cos(a1),cy+rr*Math.sin(a1),css("--accent"),3,12);
+    }
+  }
+
+  // ---------- graph: torque and current over last 4 s ----------
+  var gc=$("graph").getContext("2d");
+  function drawGraph(){
+    var g=$("graph"), w=g.clientWidth/Z, h=g.clientHeight/Z; if(!w||!h) return;
+    gc.setTransform(DPR*Z,0,0,DPR*Z,0,0); gc.clearRect(0,0,w,h);
+    var L=34, top=16, bot=h-16, n=240, tmax=2; st.hist.forEach(function(p){ tmax=Math.max(tmax,Math.abs(p[0])*1.15,Math.abs(p[1])*1.15); }); tmax=Math.ceil(tmax);
+    function Y(v){ return (top+bot)/2-v/tmax*((bot-top)/2); }
+    gc.fillStyle=css("--surface2"); gc.fillRect(L,top,w-L-6,bot-top);
+    gc.strokeStyle=css("--line"); gc.beginPath(); gc.moveTo(L,Y(0)); gc.lineTo(w-6,Y(0)); gc.stroke();
+    gc.font="500 11px Sarabun, sans-serif"; gc.fillStyle=css("--muted"); gc.textAlign="right"; gc.textBaseline="middle";
+    gc.fillText("+"+tmax.toFixed(0),L-4,top+4); gc.fillText("0",L-4,Y(0)); gc.fillText("−"+tmax.toFixed(0),L-4,bot-4);
+    gc.textAlign="left"; gc.fillStyle=css("--force"); gc.fillText("แรงบิด Nm",L+4,8); gc.fillStyle=css("--cur"); gc.fillText(st.N>1?"กระแสในขดที่ 1 A":"กระแสในขดลวด A",L+80,8); gc.fillStyle=css("--muted"); gc.textAlign="right"; gc.fillText("4 วินาทีล่าสุด",w-8,8);
+    [[0,"--force"],[1,"--cur"]].forEach(function(sr){
+      gc.strokeStyle=css(sr[1]); gc.lineWidth=2; gc.beginPath();
+      st.hist.forEach(function(p,i){ var x=L+(w-L-6)*i/n, y=Y(clamp(p[sr[0]],-tmax,tmax)); if(i) gc.lineTo(x,y); else gc.moveTo(x,y); });
+      gc.stroke();
+    });
+  }
+
+  // ---------- quiz ----------
+  var QS=[
+    {q:"คอมมิวเตเตอร์ทำหน้าที่อะไร?", o:["เพิ่มแรงดันให้ขดลวด","กลับทิศกระแสในขดลวดทุกครึ่งรอบ ให้แรงบิดหมุนทางเดิม","ลดความร้อนของแปรงถ่าน"], a:1, f:"ลองกดปุ่มให้กลายเป็นวงแหวนธรรมดา มอเตอร์จะหยุดที่แนวตั้ง"},
+    {q:"ขดลวดอยู่ตำแหน่งใดจึงได้แรงบิดมากที่สุด?", o:["ขดลวดนอนแนวเดียวกับสนาม (แนวนอน)","ขดลวดตั้งฉากกับสนาม (แนวตั้ง)","ได้เท่ากันทุกตำแหน่ง"], a:0, f:"ที่แนวนอน แรงตั้งฉากกับแขนของขดลวดพอดี ใช้ปุ่มหมุนทีละ 45° เทียบดู"},
+    {q:"ทำไมกระแสลดลงเมื่อมอเตอร์หมุนเร็วขึ้น?", o:["แบตเตอรี่อ่อนลง","ขดลวดร้อนขึ้น","เกิดแรงดันย้อนกลับ E = kω ต้านแรงดันแบต"], a:2, f:"I = (V − E) / R ตอนเริ่มหมุน E = 0 กระแสจึงสูงสุด ดูกราฟตอนกดเล่นใหม่"},
+    {q:"ทำไมมอเตอร์จริงมีคอมมิวเตเตอร์หลายซีกและขดลวดหลายขด?", o:["ให้แรงบิดเรียบขึ้นและไม่มีจุดบอดตอนออกตัว","ให้ใช้แรงดันต่ำลง","ให้แปรงถ่านไม่สึก"], a:0, f:"ลองเปลี่ยนจาก 1 ขดเป็น 4 ขด แล้วดูกราฟแรงบิด ยอดคลื่นจะเตี้ยลง และไม่ลดถึงศูนย์"},
+    {q:"ถ้ากลับขั้วแบตเตอรี่ จะเกิดอะไรขึ้น?", o:["มอเตอร์หมุนกลับทิศ","มอเตอร์หยุด","หมุนทางเดิมแต่ช้าลง"], a:0, f:"กระแสกลับทิศ แรง F = BIL จึงกลับทิศด้วย"}
+  ];
+  var qi=0, ok={};
+  function renderQ(){
+    var box=$("quiz"), it=QS[qi]; box.innerHTML="";
+    var p=document.createElement("p"); p.textContent=(qi+1)+"/"+QS.length+"  "+it.q; box.appendChild(p);
+    var o=document.createElement("div"); o.className="opts"; box.appendChild(o);
+    var fb=document.createElement("div"); fb.className="fb"; fb.setAttribute("aria-live","polite");
+    it.o.forEach(function(t,i){ var b=document.createElement("button"); b.textContent=t; b.addEventListener("click",function(){ var r=i===it.a; b.className=r?"right":"wrong"; fb.textContent=r?"ถูกต้อง "+it.f:"ยังไม่ใช่ ลองใหม่ได้"; if(r){ ok[qi]=1; sc.textContent="ตอบถูก "+Object.keys(ok).length+"/"+QS.length; } }); o.appendChild(b); });
+    box.appendChild(fb);
+    var nav=document.createElement("div"); nav.className="qnav";
+    var pv=document.createElement("button"); pv.textContent="ก่อนหน้า"; pv.disabled=qi===0; pv.onclick=function(){ qi--; renderQ(); };
+    var sc=document.createElement("span"); sc.textContent="ตอบถูก "+Object.keys(ok).length+"/"+QS.length;
+    var nx=document.createElement("button"); nx.textContent="ข้อถัดไป"; nx.disabled=qi===QS.length-1; nx.onclick=function(){ qi++; renderQ(); };
+    nav.appendChild(pv); nav.appendChild(sc); nav.appendChild(nx); box.appendChild(nav);
+  }
+
+  // ---------- controls ----------
+  $("volt").addEventListener("input",function(){ st.V=+this.value; $("voltOut").textContent=st.V.toFixed(1)+" V"; });
+  $("load").addEventListener("input",function(){ st.load=+this.value; $("loadOut").textContent=st.load.toFixed(1)+" Nm"; });
+  Array.prototype.forEach.call(document.querySelectorAll(".coilsel button"),function(b){
+    b.addEventListener("click",function(){
+      if(!st.comm){ st.comm=true; $("bComm").setAttribute("aria-pressed",true); $("bComm").textContent="มีคอมมิวเตเตอร์"; }
+      st.N=+b.dataset.n; st.hist=[];
+      Array.prototype.forEach.call(document.querySelectorAll(".coilsel button"),function(x){ x.setAttribute("aria-pressed",x===b); });
+    });
+  });
+  $("bRev").addEventListener("click",function(){ st.rev=!st.rev; this.setAttribute("aria-pressed",st.rev); });
+  $("bComm").addEventListener("click",function(){ st.comm=!st.comm; if(!st.comm){ st.N=1; Array.prototype.forEach.call(document.querySelectorAll(".coilsel button"),function(x){ x.setAttribute("aria-pressed",x.dataset.n==="1"); }); } this.setAttribute("aria-pressed",st.comm); this.textContent=st.comm?"มีคอมมิวเตเตอร์":"ไม่มีคอมมิวเตเตอร์"; });
+  function setPlay(p){ st.play=p; $("bPlay").textContent=p?"หยุด":"เล่นต่อ"; $("bPlay").setAttribute("aria-pressed",!p); }
+  $("bPlay").addEventListener("click",function(){ setPlay(!st.play); });
+  $("bStep").addEventListener("click",function(){ setPlay(false); st.w=0; st.stepLeft=45*RAD; });
+  for(var i=0;i<3;i++)(function(n){ $("t"+n).addEventListener("click",function(){ for(var j=0;j<3;j++){ $("t"+j).setAttribute("aria-selected",j===n); $("p"+j).hidden=j!==n; } resize(); }); })(i);
+
+  // ---------- loop ----------
+  var last=null;
+  function frame(ts){
+    if(last===null) last=ts; var dt=Math.min(0.05,(ts-last)/1000); last=ts;
+    if(st.play){ for(var k=0;k<10;k++) step(dt/10); }
+    else {
+      if(st.stepLeft>0){ var d=Math.min(st.stepLeft,2.5*dt); st.th+=d*(st.rev?-1:1); st.stepLeft-=d; }
+      st.w=0; var Tm0=0,Ib=0,i10=0; for(var k=0;k<st.N;k++){ var cs=coilState(k); if(!cs.on) continue; var g=Math.cos(cs.th)*cs.s; Tm0+=K*(st.V/R)*g; Ib+=st.V/R; if(k===0) i10=st.V/R*cs.s; } st.T=Tm0; st.I=Ib; st.E=0; st.i1=i10;
+    }
+    st.hist.push([st.T, st.i1]); if(st.hist.length>240) st.hist.shift();
+    $("nRpm").textContent=(st.w*60/TAU).toFixed(0)+" rpm";
+    $("nI").textContent=Math.abs(st.I).toFixed(2)+" A";
+    $("nT").textContent=st.T.toFixed(2)+" Nm";
+    $("nE").textContent=Math.abs(st.E).toFixed(1)+" V";
+    if(W>0) draw();
+    if(!$("p0").hidden) drawGraph();
+    requestAnimationFrame(frame);
+  }
+  resize(); renderQ();
+  if(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) setPlay(false);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

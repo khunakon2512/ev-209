@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIL ยานยนต์ไฟฟ้า VCU BMS มอเตอร์</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* layout idea: one phone screen. Mission strip, 4 stacked result plots (the plant's response), KPI chips, then tabbed parameter panel (the software being tuned). Theme matches the 02-212-209 slides. */
+:root{
+  --paper:#F7F5F0; --surface:#ffffff; --ink:#16233A; --muted:#5B6472; --line:#D9D4C7; --soft:#EFEBE2;
+  --accent:#C85A17; --blue:#2F5D8A; --good:#2E7D4F; --bad:#B3261E; --warn:#B7791F;
+  --font-display:"Kanit",system-ui,sans-serif; --font-body:"Sarabun",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.4;overflow:hidden}
+.app{height:100%;max-width:640px;margin:0 auto;padding:8px 12px;display:flex;flex-direction:column;gap:6px}
+header{flex:none;display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+h1{font-family:var(--font-display);font-weight:600;font-size:17px;line-height:1.2;margin:0}
+h1 small{display:block;font-family:var(--font-body);font-weight:500;font-size:12px;color:var(--muted)}
+.mission{flex:none;display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:10px;padding:5px 10px;font-size:13.5px}
+.mission.pass{border-left-color:var(--good)} .mission.fail{border-left-color:var(--accent)}
+.mission .txt{flex:1;min-width:0}
+.badge{flex:none;font-family:var(--font-display);font-weight:500;font-size:13px;border-radius:999px;padding:2px 10px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.badge.pass{background:var(--good);color:#fff} .badge.fail{background:var(--accent);color:#fff}
+.chart{flex:1 1 0;min-height:150px;position:relative}
+#plot{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:crosshair}
+.readout{flex:none;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;min-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpis{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:3px 4px;text-align:center}
+.kpi small{display:block;font-size:10.5px;color:var(--muted);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi b{display:block;font-family:var(--font-display);font-weight:500;font-size:14px;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi.bad{border-color:var(--bad)} .kpi.bad b{color:var(--bad)}
+.kpi.good b{color:var(--good)}
+.tabs{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.tabs button{border:none;border-bottom:3px solid transparent;border-radius:0;background:none;min-height:34px;font-weight:600;color:var(--muted);text-align:center;padding:2px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.panel{flex:0 0 33%;min-height:0;overflow-y:auto;padding:2px 2px 6px}
+.panel[hidden]{display:none}
+button{font:inherit;font-weight:500;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;min-height:40px;line-height:1.25}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.ctl{display:grid;grid-template-columns:1fr auto;gap:0 8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--soft)}
+.ctl label{font-weight:600;font-size:14px}
+.ctl output{font-variant-numeric:tabular-nums;font-weight:600;font-size:14px;color:var(--accent)}
+.ctl input{grid-column:1/-1;width:100%;accent-color:var(--accent);height:26px;margin:0}
+.ctl small{grid-column:1/-1;color:var(--muted);font-size:12px;line-height:1.3}
+.ctl.locked label,.ctl.locked output{color:var(--muted)}
+.grp{font-family:var(--font-display);font-weight:500;font-size:14px;color:var(--blue);margin:6px 0 0}
+.note{font-size:12.5px;color:var(--muted);margin:4px 0}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:4px 0}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.mlist{display:flex;flex-direction:column;gap:5px}
+.mlist button{text-align:left;display:flex;gap:8px;align-items:center}
+.mlist button .ck{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;color:#fff}
+.mlist button.done .ck{background:var(--good);border-color:var(--good)}
+.mlist button[aria-pressed="true"]{border-color:var(--accent);border-width:2px}
+.mlist button span.t{flex:1}
+.mlist button small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+.hint{background:var(--soft);border-radius:8px;padding:6px 10px;font-size:13px;margin-top:6px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.loop{width:100%;height:auto;display:block}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+td{padding:3px 4px;border-bottom:1px solid var(--soft)}
+td:last-child{text-align:right;white-space:nowrap}
+.credit{flex:none;margin:0;text-align:center;font-size:11.5px;opacity:.7}
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <h1>Software-in-the-Loop ยานยนต์ไฟฟ้า<small>ปรับซอฟต์แวร์ VCU · MCU · BMS แล้วดูรถจำลองตอบสนองทันที</small></h1>
+  </header>
+
+  <div class="mission" id="mission"><div class="txt" id="mTxt"></div><span class="badge" id="mBadge"></span></div>
+
+  <div class="chart"><canvas id="plot" role="img" aria-label="กราฟผลจำลอง 4 ช่อง: ความเร็ว กระแสแบตเตอรี่ อุณหภูมิเซลล์ และแรงดันเซลล์ ตามเวลา"></canvas></div>
+  <div class="readout" id="readout">แตะหรือลากบนกราฟเพื่ออ่านค่า ณ เวลานั้น · เส้นจาง = ค่าเริ่มต้นของภารกิจ</div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="tabs" role="tablist" aria-label="แผงปรับค่า">
+    <button role="tab" id="t0" aria-selected="true" aria-controls="p0">ภารกิจ</button>
+    <button role="tab" id="t1" aria-selected="false" aria-controls="p1">VCU/MCU</button>
+    <button role="tab" id="t2" aria-selected="false" aria-controls="p2">BMS</button>
+    <button role="tab" id="t3" aria-selected="false" aria-controls="p3">ทดสอบ</button>
+    <button role="tab" id="t4" aria-selected="false" aria-controls="p4">ลูป</button>
+  </div>
+  <section class="panel" id="p0" role="tabpanel" aria-labelledby="t0">
+    <div class="mlist" id="mlist"></div>
+    <div class="hint" id="hintBox" hidden></div>
+    <div class="row"><button id="hintBtn">ดูคำใบ้</button><button id="resetBtn">คืนค่าเริ่มต้นของภารกิจ</button></div>
+  </section>
+  <section class="panel" id="p1" role="tabpanel" aria-labelledby="t1" hidden></section>
+  <section class="panel" id="p2" role="tabpanel" aria-labelledby="t2" hidden></section>
+  <section class="panel" id="p3" role="tabpanel" aria-labelledby="t3" hidden></section>
+  <section class="panel" id="p4" role="tabpanel" aria-labelledby="t4" hidden>
+    <svg class="loop" viewBox="0 0 360 200" role="img" aria-label="ผังลูป ซอฟต์แวร์ควบคุมส่งคำสั่งแรงบิดและขีดจำกัดกระแสให้แบบจำลองรถ แบบจำลองส่งความเร็ว กระแส อุณหภูมิ และแรงดันกลับมา">
+      <rect x="6" y="10" width="150" height="180" rx="10" fill="#fff" stroke="#C85A17" stroke-width="2"/>
+      <text x="81" y="28" text-anchor="middle" font-family="Kanit" font-size="12" fill="#C85A17">ซอฟต์แวร์ (ปรับได้)</text>
+      <rect x="18" y="38" width="126" height="40" rx="6" fill="#EFEBE2"/><text x="81" y="55" text-anchor="middle" font-family="Kanit" font-size="12" fill="#16233A">VCU</text><text x="81" y="70" text-anchor="middle" font-family="Sarabun" font-size="9.5" fill="#5B6472">PI ความเร็ว · เบรกคืนพลังงาน</text>
+      <rect x="18" y="86" width="126" height="40" rx="6" fill="#EFEBE2"/><text x="81" y="103" text-anchor="middle" font-family="Kanit" font-size="12" fill="#16233A">MCU</text><text x="81" y="118" text-anchor="middle" font-family="Sarabun" font-size="9.5" fill="#5B6472">จำกัดอัตราเปลี่ยนแรงบิด</text>
+      <rect x="18" y="134" width="126" height="44" rx="6" fill="#EFEBE2"/><text x="81" y="151" text-anchor="middle" font-family="Kanit" font-size="12" fill="#16233A">BMS</text><text x="81" y="166" text-anchor="middle" font-family="Sarabun" font-size="9.5" fill="#5B6472">จำกัดกระแส · ลดตามอุณหภูมิ · ตัดไฟ</text>
+      <rect x="204" y="10" width="150" height="180" rx="10" fill="#fff" stroke="#2F5D8A" stroke-width="2"/>
+      <text x="279" y="28" text-anchor="middle" font-family="Kanit" font-size="12" fill="#2F5D8A">แบบจำลองรถ (plant)</text>
+      <text x="279" y="58" text-anchor="middle" font-family="Sarabun" font-size="11" fill="#16233A">มอเตอร์ + ประสิทธิภาพ</text>
+      <text x="279" y="84" text-anchor="middle" font-family="Sarabun" font-size="11" fill="#16233A">แบตเตอรี่ 108 เซลล์</text>
+      <text x="279" y="110" text-anchor="middle" font-family="Sarabun" font-size="11" fill="#16233A">ความร้อนของเซลล์</text>
+      <text x="279" y="136" text-anchor="middle" font-family="Sarabun" font-size="11" fill="#16233A">มวลรถ แรงต้าน ทางชัน</text>
+      <text x="279" y="162" text-anchor="middle" font-family="Sarabun" font-size="11" fill="#16233A">รอบการขับ (คนขับ)</text>
+      <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#16233A"/></marker></defs>
+      <line x1="158" y1="66" x2="200" y2="66" stroke="#16233A" stroke-width="2" marker-end="url(#ar)"/>
+      <text x="180" y="60" text-anchor="middle" font-family="Sarabun" font-size="9" fill="#16233A">แรงบิด</text>
+      <line x1="200" y1="128" x2="160" y2="128" stroke="#16233A" stroke-width="2" marker-end="url(#ar)"/>
+      <text x="180" y="122" text-anchor="middle" font-family="Sarabun" font-size="9" fill="#16233A">v I T V</text>
+      <text x="180" y="196" text-anchor="middle" font-family="Sarabun" font-size="9" fill="#5B6472">ทุก 0.1 วินาที</text>
+    </svg>
+    <p class="note">SIL คือการรันซอฟต์แวร์ควบคุมกับแบบจำลองรถในคอมพิวเตอร์ ก่อนนำไปใส่ ECU จริงแล้วทดสอบกับฮาร์ดแวร์ (HIL) และรถจริง ทุก 0.1 วินาที ซอฟต์แวร์อ่านความเร็ว กระแส อุณหภูมิ และแรงดันจากแบบจำลอง แล้วสั่งแรงบิดและขีดจำกัดกระแสกลับไป</p>
+    <table id="plantTbl"></table>
+    <p class="note">ค่าแบบจำลองเป็นค่าโดยประมาณของ SUV ไฟฟ้าขนาดเล็กใกล้เคียง MG ZS EV เพื่อการเรียน ไม่ใช่สเปกจากผู้ผลิต รอบการขับสร้างขึ้นเอง ไม่ใช่รอบมาตรฐาน</p>
+  </section>
+<p class="credit">จัดทำโดย หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี</p>
+</main>
+<script>
+// ===== SIL core: plant + controller software (pure, testable) =====
+var PLANT = {m:1600, crr:0.010, cda:0.80, rho:1.2, g:9.81, r:0.33, G:8.0, TmotHW:350, PmotHW:105000,
+  ns:108, ah:110, rcell:0.0012, cth:30000, vmax:4.25, vmin:3.0, tcut:60, dt:0.1};
+function ocv(soc){ soc=Math.max(0,Math.min(1,soc)); return 3.45 + 0.70*soc - 0.25*Math.exp(-soc*12); }
+function interp(pts,t){ if(t<=pts[0][0]) return pts[0][1]; for(var i=1;i<pts.length;i++){ if(t<=pts[i][0]){ var a=pts[i-1],b=pts[i]; return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]); } } return pts[pts.length-1][1]; }
+function cityPts(){
+  var trips=[[30,8,20],[50,12,30],[40,10,25],[60,15,40],[25,6,15]], pts=[[0,0]], t=5; pts.push([t,0]);
+  for(var rep=0;rep<2;rep++) trips.forEach(function(q){ t+=q[1]; pts.push([t,q[0]]); t+=q[2]; pts.push([t,q[0]]); t+=q[0]/5; pts.push([t,0]); t+=10; pts.push([t,0]); });
+  return pts;
+}
+function heavyPts(){ var pts=[[0,0]], t=5; pts.push([t,0]); for(var i=0;i<12;i++){ t+=11; pts.push([t,100]); t+=25; pts.push([t,100]); t+=12; pts.push([t,0]); t+=12; pts.push([t,0]); } return pts; }
+var CYCLES = {
+  city:{name:"ในเมือง", v:cityPts(), grade:[[0,0],[1,0]]},
+  highway:{name:"ทางหลวง", v:[[0,0],[5,0],[30,100],[180,100],[195,120],[270,120],[290,80],[380,80],[400,110],[520,110],[531,0],[545,0]], grade:[[0,0],[1,0]]},
+  hill:{name:"ขึ้นเขาแล้วลงเขา", v:[[0,0],[15,70],[620,70],[635,0],[645,0]], grade:[[0,0],[40,0],[50,8],[300,8],[315,-8],[580,-8],[590,0],[645,0]]},
+  heavy:{name:"เร่งหนักซ้ำ", v:heavyPts(), grade:[[0,0],[1,0]]}
+};
+function simulate(P, E){
+  var c=CYCLES[E.cycle], K=PLANT, dt=K.dt, T=c.v[c.v.length-1][0];
+  var v=0, soc=E.soc0/100, tc=E.amb, integ=0, Tm=0, fault=null, x=0, eWh=0, rWh=0, err2=0, n=0;
+  var vcMax=0, tcMax=0;
+  var out={t:[],vref:[],v:[],i:[],temp:[],soc:[],vcell:[],ilim:[],faultT:null,fault:null};
+  var every=Math.max(1,Math.round(1/dt)/2);
+  for(var k=0; k*dt<=T; k++){
+    var t=k*dt, vref=interp(c.v,t), gr=interp(c.grade,t)/100, vkmh=v*3.6;
+    // ---- controller software: VCU speed PI ----
+    var e=vref-vkmh;
+    var Treq=P.kp*e + P.ki*integ;
+    // driver releases everything at standstill target
+    if(vref<0.5 && vkmh<0.5){ Treq=0; integ=0; }
+    var Tmt = Treq>=0 ? Treq : Treq*P.regen/100;
+    var lim = Math.min(P.tmax, K.TmotHW);
+    if(soc*100 < P.turtle) lim = Math.min(lim, 0.3*K.TmotHW);
+    Tmt = Math.max(-lim, Math.min(lim, Tmt));
+    // ---- MCU: torque rate limit ----
+    var dTm=P.rate*dt; Tm += Math.max(-dTm, Math.min(dTm, Tmt-Tm));
+    if(fault) Tm=0;
+    // power/hardware limit
+    var w=v/K.r*K.G, wE=Math.max(w,1);
+    if(Math.abs(Tm)*wE > K.PmotHW) Tm=Math.sign(Tm)*K.PmotHW/wE;
+    // ---- BMS: current limits ----
+    var ocvP=ocv(soc)*K.ns, R=K.rcell*K.ns*(tc<25?1+0.02*(25-tc):1);
+    var dr=1-0.7*Math.max(0,Math.min(1,(tc-P.tder)/Math.max(0.1,K.tcut-P.tder)));
+    var idis=P.idis*dr;
+    var ichg=P.ichg*Math.max(0,Math.min(1,(100-soc*100)/Math.max(0.1,100-P.chgSoc)))*dr;
+    if(fault){ idis=0; ichg=0; }
+    var eta=0.93-0.10*Math.pow(Math.abs(Tm)/K.TmotHW,2)-0.12*Math.exp(-w/60);
+    var pm=Tm*w, pe = (pm>=0 ? pm/eta : pm*eta) + E.aux*1000*(fault?0:1);
+    function cur(p){ var d=ocvP*ocvP-4*R*p; if(d<0) return ocvP/(2*R); return (ocvP-Math.sqrt(d))/(2*R); }
+    var I=cur(pe);
+    if(I>idis || I<-ichg){
+      var Il = I>idis ? idis : -ichg, pAllow=(ocvP-Il*R)*Il, pmA;
+      var pmAux = pAllow - E.aux*1000;
+      pmA = pmAux>=0 ? pmAux*eta : pmAux/eta;
+      if(pm!==0 && Math.abs(w)>0.5) Tm = Math.sign(Tm)*Math.max(0, Math.min(Math.abs(Tm), Math.abs(pmA)/w)) * (Math.sign(pmA)===Math.sign(Tm)||pmA===0?1:0);
+      pm=Tm*w; pe=(pm>=0?pm/eta:pm*eta)+E.aux*1000; I=cur(pe);
+    }
+    // anti-windup: integrate only if not saturated in error direction
+    var sat = (Treq>=0 && Tm < Treq-1 && e>0);
+    if(!sat) integ += e*dt;
+    integ=Math.max(-200,Math.min(200,integ));
+    // ---- plant: friction brake fills remaining decel request ----
+    var Fm=Tm*K.G/K.r, Fb=0;
+    if(Treq<0){ var Freq=Treq*K.G/K.r; if(Freq<Fm) Fb=Freq-Fm; }
+    var Fres = (v>0.01? K.crr*K.m*K.g*Math.cos(Math.atan(gr)) + 0.5*K.rho*K.cda*v*v : 0) + K.m*K.g*Math.sin(Math.atan(gr));
+    var a=(Fm+Fb-Fres)/K.m;
+    v=Math.max(0, v+a*dt);
+    if(v===0 && Fm<=Fres && gr<=0) v=0;
+    x+=v*dt;
+    var vcell=(ocvP-I*R)/K.ns; if(vcell>vcMax) vcMax=vcell;
+    soc-=I*dt/3600/K.ah;
+    tc += (I*I*R - E.ua*(tc-E.amb))*dt/K.cth;
+    if(I>0) eWh+=I*(ocvP-I*R)*dt/3600; else rWh+=-I*(ocvP-I*R)*dt/3600;
+    if(!fault){
+      if(tc>=K.tcut) fault="เซลล์ร้อนถึง "+K.tcut+" °C";
+      else if(vcell>=K.vmax) fault="แรงดันเซลล์เกิน "+K.vmax+" V";
+      else if(vcell<=K.vmin) fault="แรงดันเซลล์ต่ำกว่า "+K.vmin+" V";
+      if(fault){ out.faultT=t; out.fault=fault; }
+    }
+    err2+=e*e; n++;
+    if(k%every===0){ out.t.push(t); out.vref.push(vref); out.v.push(v*3.6); out.i.push(I); out.temp.push(tc); out.soc.push(soc*100); out.vcell.push(vcell); out.ilim.push([idis,-ichg]); }
+  }
+  out.rms=Math.sqrt(err2/n); out.km=x/1000; out.whkm=(eWh-rWh)/Math.max(0.01,out.km); out.regenPct=eWh>0?100*rWh/eWh:0;
+  out.tmax=Math.max.apply(null,out.temp); out.vmaxCell=vcMax; out.imax=Math.max.apply(null,out.i); out.imin=Math.min.apply(null,out.i);
+  out.socEnd=soc*100; out.T=T;
+  return out;
+}
+(function(){
+  var D={kp:25,ki:5,tmax:300,regen:70,turtle:10,rate:1000,idis:300,ichg:150,tder:55,chgSoc:100};
+  var DE={cycle:"city",amb:30,ua:150,soc0:80,aux:1};
+  var PARAMS=[
+    {g:1,h:"VCU ตัวควบคุมความเร็ว"},
+    {g:1,k:"kp",l:"Kp",u:"Nm ต่อ km/h",min:1,max:100,st:1,help:"แรงบิดที่สั่งต่อความเร็วที่ช้ากว่าเป้า 1 km/h มากไปจะกระตุก น้อยไปจะตามไม่ทัน"},
+    {g:1,k:"ki",l:"Ki",u:"Nm ต่อ km/h·s",min:0,max:20,st:0.5,help:"สะสมความผิดพลาดตามเวลา ช่วยขึ้นทางชันได้ แต่ถ้ามากเทียบกับ Kp ความเร็วจะแกว่ง"},
+    {g:1,k:"tmax",l:"จำกัดแรงบิดมอเตอร์",u:"Nm",min:50,max:350,st:10,help:"มอเตอร์ในแบบจำลองทำได้ 350 Nm และ 105 kW"},
+    {g:1,k:"regen",l:"เบรกคืนพลังงาน",u:"%",min:0,max:100,st:5,help:"สัดส่วนแรงเบรกที่ให้มอเตอร์ทำ ส่วนที่เหลือใช้เบรกจานและเสียเป็นความร้อน"},
+    {g:1,k:"turtle",l:"เข้าโหมดเต่าเมื่อ SOC ต่ำกว่า",u:"%",min:0,max:30,st:1,help:"จำกัดแรงบิดเหลือ 30% เพื่อยืดระยะทาง"},
+    {g:1,h:"MCU ชุดควบคุมมอเตอร์"},
+    {g:1,k:"rate",l:"อัตราเปลี่ยนแรงบิดสูงสุด",u:"Nm/s",min:100,max:3000,st:100,help:"ช้าไปตอบสนองหน่วง เร็วไปรถกระชาก"},
+    {g:2,h:"BMS ขีดจำกัดกระแส"},
+    {g:2,k:"idis",l:"กระแสคายประจุสูงสุด",u:"A",min:50,max:400,st:10,help:"จำกัดกำลังขับ ลดความร้อนในเซลล์ (ความร้อน = I²R)"},
+    {g:2,k:"ichg",l:"กระแสประจุกลับสูงสุด",u:"A",min:0,max:300,st:10,help:"จำกัดเบรกคืนพลังงาน กระแสประจุสูงทำให้แรงดันเซลล์พุ่ง"},
+    {g:2,k:"chgSoc",l:"เริ่มลดกระแสประจุกลับเมื่อ SOC เกิน",u:"%",min:70,max:100,st:1,help:"ลดลงเป็นเส้นตรงจนเหลือ 0 ที่ SOC 100%"},
+    {g:2,h:"BMS ป้องกันความร้อน"},
+    {g:2,k:"tder",l:"เริ่มลดกระแสที่อุณหภูมิเซลล์",u:"°C",min:35,max:59,st:1,help:"จากจุดนี้ลดกระแสเป็นเส้นตรงจนเหลือ 30% ที่ 60 °C"},
+    {g:3,h:"รอบการขับและสภาพแวดล้อม"},
+    {g:3,k:"amb",l:"อุณหภูมิอากาศ",u:"°C",min:0,max:45,st:1,env:1,help:"สารหล่อเย็นถือว่าเท่ากับอุณหภูมิอากาศ"},
+    {g:3,k:"ua",l:"ความสามารถระบายความร้อน",u:"W/K",min:20,max:400,st:10,env:1,help:"ค่าต่ำ = ระบบหล่อเย็นอ่อน หรือปั๊มน้ำเสีย"},
+    {g:3,k:"soc0",l:"SOC เริ่มต้น",u:"%",min:10,max:100,st:1,env:1},
+    {g:3,k:"aux",l:"ภาระไฟฟ้าอื่น (แอร์ ไฟ)",u:"kW",min:0,max:5,st:0.5,env:1}
+  ];
+  var MISSIONS=[
+    {id:"free",t:"สำรวจอิสระ",d:"ปรับทุกค่าได้ ไม่มีเงื่อนไข",p:{},e:{},goal:null},
+    {id:"m1",t:"1. ความเร็วแกว่ง",d:"รถในเมืองเร่งเกินแล้วชะลอสลับไปมา",p:{kp:2,ki:20},e:{cycle:"city"},
+      goal:"ทำให้ RMS ความเร็ว ≤ 1.5 km/h",
+      check:function(r){ return !r.fault && r.rms<=1.5; },
+      hint:"Ki สูงแต่ Kp ต่ำ ทำให้ระบบหน่วงน้อยเหมือนสปริงไม่มีโช้ก ลอง Kp ขึ้นไป 25 ขึ้นไป และลด Ki ลงเหลือราว 5 แล้วดูเส้นความเร็วเทียบเส้นประ"},
+    {id:"m2",t:"2. ประหยัดพลังงาน",d:"รถในเมืองใช้พลังงานมากผิดปกติ",p:{regen:0},e:{cycle:"city"},
+      goal:"ใช้พลังงาน ≤ 125 Wh/km และ RMS ≤ 1.5 km/h",
+      check:function(r){ return !r.fault && r.whkm<=125 && r.rms<=1.5; },
+      hint:"ทุกครั้งที่เบรก พลังงานจลน์ของรถกลายเป็นความร้อนที่จานเบรก ดูค่าเบรกคืนพลังงานในแท็บ VCU/MCU แล้วดูกราฟกระแสว่าติดลบ (ประจุกลับ) หรือยัง"},
+    {id:"m3",t:"3. แบตร้อนจัด",d:"อากาศ 40 °C ระบบระบายความร้อนอ่อน ขับเร่งหนักซ้ำ",p:{tder:59},e:{cycle:"heavy",amb:40,ua:30},
+      goal:"BMS ไม่ตัดไฟ และ RMS ≤ 3.5 km/h",
+      check:function(r){ return !r.fault && r.rms<=3.5; },
+      hint:"BMS เริ่มลดกระแสช้าเกินไป เซลล์ร้อนถึง 60 °C แล้วตัดคอนแทกเตอร์ รถจึงไหลจนหยุด ลองเริ่มลดกระแสที่อุณหภูมิต่ำลง แลกกับการเร่งที่ช้าลงเล็กน้อย สภาพแวดล้อมถูกล็อกไว้ เพราะในงานจริงซ่อมด้วยซอฟต์แวร์เท่านั้น"},
+    {id:"m4",t:"4. SOC เต็มแล้วเบรกแรง",d:"ชาร์จเต็ม 98% แล้วขึ้นทางหลวง ตอนท้ายเบรกหยุดจาก 110 km/h",p:{regen:100,ichg:300},e:{cycle:"highway",soc0:98},
+      goal:"BMS ไม่ตัดไฟ และ ≤ 188 Wh/km",
+      check:function(r){ return !r.fault && r.whkm<=188; },
+      hint:"แบตเตอรี่เกือบเต็มรับกระแสประจุสูงไม่ได้ แรงดันเซลล์ = OCV + I×R พุ่งเกิน 4.25 V ลองลดกระแสประจุกลับสูงสุดในแท็บ BMS หรือให้เริ่มลดเมื่อ SOC สูง ดูกราฟแรงดันเซลล์ประกอบ"}
+  ];
+  var CYC=[["city","ในเมือง"],["highway","ทางหลวง"],["hill","ขึ้นเขาแล้วลงเขา"],["heavy","เร่งหนักซ้ำ"]];
+
+  var P, E, M=MISSIONS[0], res=null, base=null, done={}, cursor=null;
+  function $(id){ return document.getElementById(id); }
+
+  // ---------- build controls ----------
+  function buildControls(){
+    [1,2,3].forEach(function(g){ $("p"+g).innerHTML=""; });
+    var p3=$("p3");
+    var segWrap=document.createElement("div");
+    segWrap.innerHTML='<p class="grp">รอบการขับ</p><div class="seg" id="cyc"></div><p class="note" id="lockNote" hidden>ภารกิจนี้ล็อกสภาพทดสอบไว้ เปลี่ยนได้เฉพาะซอฟต์แวร์ เลือก "สำรวจอิสระ" เพื่อปรับเอง</p>';
+    p3.appendChild(segWrap);
+    CYC.forEach(function(c){
+      var b=document.createElement("button"); b.textContent=c[1]; b.dataset.cyc=c[0];
+      b.addEventListener("click",function(){ if(M.id!=="free") return; E.cycle=c[0]; base=null; sync(); run(true); });
+      $("cyc").appendChild(b);
+    });
+    PARAMS.forEach(function(q){
+      var host=$("p"+q.g);
+      if(q.h){ var h=document.createElement("p"); h.className="grp"; h.textContent=q.h; host.appendChild(h); return; }
+      var d=document.createElement("div"); d.className="ctl"; d.id="ctl-"+q.k;
+      d.innerHTML='<label for="in-'+q.k+'">'+q.l+'</label><output id="out-'+q.k+'"></output><input type="range" id="in-'+q.k+'" min="'+q.min+'" max="'+q.max+'" step="'+q.st+'">'+(q.help?'<small>'+q.help+'</small>':'');
+      host.appendChild(d);
+      var inp=d.querySelector("input");
+      inp.addEventListener("input",function(){
+        var v=+inp.value; if(q.env){ E[q.k]=v; if(M.id==="free") base=null; } else P[q.k]=v;
+        $("out-"+q.k).textContent=fmtv(v,q); schedule();
+      });
+    });
+    var fx=document.createElement("p"); fx.className="note";
+    fx.textContent="ขีดตัดไฟของ BMS (ตายตัว ปรับไม่ได้): แรงดันเซลล์ 3.0 ถึง 4.25 V และอุณหภูมิเซลล์ 60 °C ถ้าเกิน คอนแทกเตอร์เปิด รถไม่มีแรงขับจนจบรอบ";
+    $("p2").appendChild(fx);
+  }
+  function fmtv(v,q){ return (q.st<1? v.toFixed(1): v)+" "+q.u; }
+  function sync(){
+    PARAMS.forEach(function(q){ if(!q.k) return;
+      var v=q.env?E[q.k]:P[q.k]; $("in-"+q.k).value=v; $("out-"+q.k).textContent=fmtv(v,q);
+      var lock = q.env && M.id!=="free"; $("in-"+q.k).disabled=lock; $("ctl-"+q.k).classList.toggle("locked",lock);
+    });
+    Array.prototype.forEach.call($("cyc").children,function(b){ b.setAttribute("aria-pressed", b.dataset.cyc===E.cycle); b.disabled = M.id!=="free" && b.dataset.cyc!==E.cycle; });
+    $("lockNote").hidden = M.id==="free";
+  }
+
+  // ---------- missions ----------
+  function buildMissions(){
+    var box=$("mlist"); box.innerHTML="";
+    MISSIONS.forEach(function(m){
+      var b=document.createElement("button"); b.id="mi-"+m.id;
+      b.innerHTML='<span class="ck">✓</span><span class="t">'+m.t+'<small>'+m.d+'</small></span>';
+      b.addEventListener("click",function(){ load(m); });
+      box.appendChild(b);
+    });
+  }
+  function load(m){
+    M=m; P=Object.assign({},D,m.p); E=Object.assign({},DE,m.e); base=null; cursor=null;
+    $("hintBox").hidden=true; $("hintBox").textContent=m.hint||"";
+    $("hintBtn").disabled=!m.hint;
+    MISSIONS.forEach(function(x){ var b=$("mi-"+x.id); b.setAttribute("aria-pressed",x===m); b.classList.toggle("done",!!done[x.id]); });
+    sync(); run(true);
+  }
+  $("hintBtn").addEventListener("click",function(){ $("hintBox").hidden=false; });
+  $("resetBtn").addEventListener("click",function(){ load(M); });
+
+  // ---------- run ----------
+  var pending=false;
+  function schedule(){ if(pending) return; pending=true; requestAnimationFrame(function(){ pending=false; run(false); }); }
+  function run(isBase){
+    res=simulate(P,E);
+    if(isBase || !base) base=res;
+    renderKpis(); renderMission(); draw();
+  }
+  function renderKpis(){
+    var r=res, items=[
+      ["RMS km/h", r.rms.toFixed(2), r.rms>3.5?"bad":""],
+      ["Wh/km", r.whkm.toFixed(0), ""],
+      ["คืนพลังงาน", r.regenPct.toFixed(0)+"%", r.regenPct>15?"good":""],
+      ["SOC จบ", r.socEnd.toFixed(1)+"%", r.socEnd<10?"bad":""],
+      [r.fault?"ตัดไฟ "+fmtT(r.faultT):"BMS", r.fault?"ตัดไฟ":"ปกติ", r.fault?"bad":"good"]
+    ];
+    $("kpis").innerHTML=items.map(function(x){ return '<div class="kpi '+x[2]+'"><small>'+x[0]+'</small><b>'+x[1]+'</b></div>'; }).join("");
+  }
+  function fmtT(t){ t=Math.round(t); return Math.floor(t/60)+":"+("0"+t%60).slice(-2); }
+  function renderMission(){
+    var box=$("mission"), b=$("mBadge"), txt=$("mTxt");
+    var cycName=CYCLES[E.cycle].name;
+    if(!M.goal){ box.className="mission"; b.className="badge"; b.textContent="อิสระ"; txt.innerHTML="<b>"+cycName+"</b> · "+res.km.toFixed(1)+" km "+fmtT(res.T)+" นาที"+(res.fault?" · <b style=\"color:var(--bad)\">"+res.fault+"</b>":""); return; }
+    var ok=M.check(res);
+    if(ok){ done[M.id]=true; $("mi-"+M.id).classList.add("done"); }
+    box.className="mission "+(ok?"pass":"fail"); b.className="badge "+(ok?"pass":"fail"); b.textContent=ok?"ผ่าน":"ยังไม่ผ่าน";
+    txt.innerHTML="<b>"+M.t+"</b> "+M.goal+(res.fault?" · <span style=\"color:var(--bad)\">ตัดไฟ: "+res.fault+"</span>":"");
+  }
+
+  // ---------- plot ----------
+  var cv=$("plot"), ctx=cv.getContext("2d");
+  function tag(text,x,y,col,align,bold){
+    ctx.font=(bold?"600 ":"")+"11px Sarabun, sans-serif"; var w=ctx.measureText(text).width;
+    var x0 = align==="right" ? x-w-3 : x-2;
+    ctx.fillStyle="rgba(255,255,255,0.88)"; ctx.fillRect(x0, y-7, w+5, 14);
+    ctx.fillStyle=col; ctx.textAlign=align; ctx.fillText(text, x, y); ctx.textAlign="left"; ctx.font="11px Sarabun, sans-serif";
+  }
+  function css(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function draw(){
+    var dpr=window.devicePixelRatio||1, W=cv.clientWidth, H=cv.clientHeight;
+    if(!W||!H) return;
+    cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+    var ink=css("--ink"), muted=css("--muted"), line=css("--line"), accent=css("--accent"), blue=css("--blue"), bad=css("--bad"), good=css("--good");
+    var r=res, L=44, R=6, T=r.T, gap=6, ph=(H-14-gap*3)/4;
+    function X(t){ return L+(W-L-R)*t/T; }
+    var panels=[
+      {name:"ความเร็ว km/h", get:function(o){return o.v;}, lo:0, hi:Math.max(40,Math.ceil(Math.max.apply(null,r.vref)/20)*20+10)},
+      {name:"กระแสแบต A", get:function(o){return o.i;}, lo:Math.min(-50,Math.floor((Math.min(r.imin,-P.ichg)-10)/50)*50), hi:Math.max(100,Math.ceil((Math.max(r.imax,P.idis)+10)/50)*50)},
+      {name:"อุณหภูมิเซลล์ °C", get:function(o){return o.temp;}, lo:Math.floor(Math.min(E.amb,30)/5)*5, hi:Math.max(62,Math.ceil(r.tmax/5)*5)},
+      {name:"แรงดันเซลล์ V", get:function(o){return o.vcell;}, lo:3.4, hi:4.35}
+    ];
+    ctx.font="11px Sarabun, sans-serif"; ctx.textBaseline="middle";
+    panels.forEach(function(p,i){
+      var y0=i*(ph+gap), y1=y0+ph;
+      function Y(v){ return y1-(v-p.lo)/(p.hi-p.lo)*ph; }
+      p.Y=Y; p.y0=y0; p.y1=y1;
+      ctx.fillStyle="#fff"; ctx.fillRect(L,y0,W-L-R,ph);
+      ctx.strokeStyle=line; ctx.lineWidth=1; ctx.strokeRect(L+0.5,y0+0.5,W-L-R-1,ph-1);
+      // ticks
+      ctx.fillStyle=muted; ctx.textAlign="right";
+      var ticks= i===1 ? [p.lo,0,p.hi] : [p.lo,(p.lo+p.hi)/2,p.hi];
+      ticks.forEach(function(v){ var yy=Y(v); ctx.fillText(i===3?v.toFixed(2):(i===1&&v!==p.lo&&v!==p.hi?0:Math.round(v)), L-4, Math.min(y1-5,Math.max(y0+5,yy))); });
+      ctx.save(); ctx.beginPath(); ctx.rect(L,y0,W-L-R,ph); ctx.clip();
+      function hline(v,col,dash,label,xo){ var yy=Y(v); ctx.strokeStyle=col; ctx.setLineDash(dash); ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(L,yy); ctx.lineTo(W-R,yy); ctx.stroke(); ctx.setLineDash([]); if(label){ var ty = yy-y0<16 ? yy+8 : yy-7; tag(label, W-R-4-(xo||0), ty, col, "right"); } }
+      function series(arr,col,w,alpha,dash){ ctx.strokeStyle=col; ctx.globalAlpha=alpha; ctx.lineWidth=w; ctx.setLineDash(dash||[]); ctx.beginPath(); for(var k=0;k<arr.length;k++){ var xx=X(r.t[k]), yy=Y(arr[k]); if(k) ctx.lineTo(xx,yy); else ctx.moveTo(xx,yy);} ctx.stroke(); ctx.globalAlpha=1; ctx.setLineDash([]); }
+      if(i===1){ hline(0,line,[]); series(r.ilim.map(function(a){return a[0];}),accent,1,0.7,[4,3]); series(r.ilim.map(function(a){return a[1];}),good,1,0.7,[4,3]); }
+      if(i===2){ hline(P.tder,"#B7791F",[4,3],"เริ่มลดกระแส "+P.tder,70); hline(60,bad,[],"ตัดไฟ 60"); }
+      if(i===3){ hline(4.25,bad,[],"ตัดไฟ 4.25"); }
+      if(base && base!==r){
+        var bArr=p.get(base); ctx.strokeStyle=muted; ctx.globalAlpha=0.35; ctx.lineWidth=1.5; ctx.beginPath();
+        for(var k=0;k<bArr.length;k++){ var xx=X(base.t[k]), yy=Y(bArr[k]); if(k) ctx.lineTo(xx,yy); else ctx.moveTo(xx,yy); } ctx.stroke(); ctx.globalAlpha=1;
+      }
+      if(i===0) series(r.vref,ink,1.2,0.8,[5,4]);
+      series(p.get(r), i===0?accent:i===1?blue:i===2?"#B7791F":blue, 1.8, 1);
+      if(r.faultT!==null){ var fx=X(r.faultT); ctx.strokeStyle=bad; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(fx,y0); ctx.lineTo(fx,y1); ctx.stroke(); }
+      tag(p.name, L+4, y0+9, ink, "left", true);
+      if(cursor!==null){ var cx=X(cursor); ctx.strokeStyle=ink; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(cx,y0); ctx.lineTo(cx,y1); ctx.stroke(); }
+      ctx.restore();
+    });
+    // time axis
+    ctx.fillStyle=muted; ctx.textAlign="center";
+    var step=T>600?120:60;
+    for(var s=0;s<=T;s+=step){ ctx.fillText(fmtT(s), X(s), H-6); }
+    ctx.textAlign="left"; ctx.fillText("นาที", 2, H-6);
+    if(r.faultT!==null){ var fx2=X(r.faultT); tag("BMS ตัดไฟ", fx2>W-80?fx2-4:fx2+4, ph-8, bad, fx2>W-80?"right":"left", true); }
+    plotGeom={L:L,R:R,W:W,T:T};
+  }
+  var plotGeom=null;
+  function pointer(ev){
+    if(!plotGeom||!res) return;
+    var rect=cv.getBoundingClientRect(), x=ev.clientX-rect.left;
+    var t=(x-plotGeom.L)/(plotGeom.W-plotGeom.L-plotGeom.R)*plotGeom.T;
+    t=Math.max(0,Math.min(plotGeom.T,t)); cursor=t;
+    var k=Math.min(res.t.length-1,Math.max(0,Math.round(t/(res.t[1]-res.t[0]))));
+    $("readout").textContent="เวลา "+fmtT(res.t[k])+" · ความเร็ว "+res.v[k].toFixed(0)+"/"+res.vref[k].toFixed(0)+" km/h · กระแส "+res.i[k].toFixed(0)+" A · "+res.temp[k].toFixed(1)+" °C · "+res.vcell[k].toFixed(3)+" V · SOC "+res.soc[k].toFixed(1)+"%";
+    draw();
+  }
+  cv.addEventListener("pointerdown",pointer);
+  cv.addEventListener("pointermove",function(e){ if(e.buttons||e.pointerType==="mouse") pointer(e); });
+
+  // ---------- tabs ----------
+  for(var i=0;i<5;i++)(function(n){ $("t"+n).addEventListener("click",function(){ for(var j=0;j<5;j++){ $("t"+j).setAttribute("aria-selected",j===n); $("p"+j).hidden=j!==n; } draw(); }); })(i);
+
+  // plant table
+  var K=PLANT;
+  $("plantTbl").innerHTML=[["มวลรถรวมคนขับ",K.m+" kg"],["สัมประสิทธิ์ความต้านทานการหมุน",K.crr],["Cd × พื้นที่หน้า",K.cda+" m²"],["รัศมีล้อ / อัตราทดเฟือง",K.r+" m / "+K.G],["มอเตอร์",K.TmotHW+" Nm, "+K.PmotHW/1000+" kW"],["แบตเตอรี่",K.ns+" เซลล์อนุกรม "+K.ah+" Ah ≈ 43 kWh"],["ความต้านทานภายในต่อเซลล์",K.rcell*1000+" mΩ"],["ความจุความร้อนจุดร้อนในแพ็ก",K.cth/1000+" kJ/K"]].map(function(x){ return "<tr><td>"+x[0]+"</td><td>"+x[1]+"</td></tr>"; }).join("");
+
+  buildControls(); buildMissions(); load(MISSIONS[0]);
+  if(window.ResizeObserver) new ResizeObserver(function(){ draw(); }).observe(cv);
+  window.addEventListener("resize",draw);
+})();
+</script>
+</body>
+</html>

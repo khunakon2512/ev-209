@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ฝึกตัดไฟแรงสูงและ LOTO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* layout idea: one phone screen. Vehicle diagram + 9 status chips on top, feedback line, then shuffled action cards (or the meter panel) fill the rest. Theme matches the 02-212-209 slides: navy and brick orange on paper. */
+:root{
+  --paper:#F7F5F0; --surface:#ffffff; --ink:#16233A; --muted:#5B6472; --line:#D9D4C7;
+  --accent:#C85A17; --blue:#2F5D8A; --good:#2E7D4F; --bad:#B3261E; --soft:#EFEBE2;
+  --font-display:"Kanit",system-ui,sans-serif; --font-body:"Sarabun",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.4;overflow:hidden}
+.app{height:100%;max-width:560px;margin:0 auto;padding:8px 12px 8px;display:flex;flex-direction:column;gap:6px}
+header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-family:var(--font-display);font-weight:600;font-size:17px;line-height:1.2;margin:0;text-wrap:balance}
+h1 small{display:block;font-family:var(--font-body);font-weight:500;font-size:12px;color:var(--muted)}
+.score{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);text-align:right;white-space:nowrap}
+.score b{font-family:var(--font-display);font-weight:500;font-size:16px;color:var(--ink)}
+.score b.err{color:var(--bad)}
+.modes{flex:none;display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.modes button{min-height:30px;padding:2px 10px;font-size:13px}
+.modes .sp{flex:1}
+.diagram{flex:1 1 0;min-height:110px;display:flex;align-items:center;justify-content:center}
+.diagram svg{width:100%;height:100%;max-height:250px}
+.chips{flex:none;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}
+.chip{border:1.5px solid var(--line);border-radius:6px;padding:2px 0;text-align:center;font-size:11px;line-height:1.15;background:var(--surface);color:var(--muted)}
+.chip b{display:block;font-family:var(--font-display);font-weight:500;font-size:13px}
+.chip.done{background:var(--good);border-color:var(--good);color:#fff}
+.chip.run{border-color:var(--accent);color:var(--accent)}
+.fb{flex:none;min-height:60px;max-height:92px;overflow-y:auto;border-radius:10px;padding:6px 10px;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--blue);font-size:14px}
+.fb.ok{border-left-color:var(--good)}
+.fb.err{border-left-color:var(--bad);background:#FBEDEA}
+.fb b{font-weight:600}
+.work{flex:0 0 46%;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+button{font:inherit;font-weight:500;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px;cursor:pointer;min-height:44px;line-height:1.25;text-align:left}
+button:hover{border-color:var(--accent)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{cursor:default;opacity:.45}
+button.done{background:var(--soft);color:var(--muted);text-decoration:line-through;opacity:.7}
+button.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+button.sel{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.cardlabel{font-size:12px;color:var(--muted);margin:0}
+.meter{display:flex;flex-direction:column;gap:6px}
+.glove{display:flex;flex-direction:column;gap:6px}
+.gtop{display:flex;gap:8px;align-items:stretch}
+.gtop svg{flex:none;width:92px;height:118px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.gfind{flex:1;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:13px;overflow-y:auto;max-height:118px}
+.gfind p{margin:0 0 3px}
+.cab{display:flex;flex-direction:column;gap:6px}
+.cgrp{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+.cgrp p{margin:0 0 4px;font-weight:600;font-size:13.5px}
+.copts{display:flex;flex-wrap:wrap;gap:5px}
+.copts button{min-height:34px;font-size:13px;padding:3px 9px}
+.cnote{font-size:12.5px;margin-top:3px;min-height:1em}
+.copts button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.kitok{color:#2E7D4F;font-weight:700} .kitwarn{color:#B7791F;font-weight:700} .kitbad{color:#B3261E;font-weight:700}
+.ggrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.ggrid button{min-height:40px;font-size:13.5px;padding:4px 8px}
+.ggrid button small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
+.lcd{display:flex;align-items:center;justify-content:space-between;background:var(--ink);color:#F6E7C8;border-radius:10px;padding:6px 12px;font-variant-numeric:tabular-nums}
+.lcd span{font-size:12px;opacity:.85}
+.lcd b{font-family:var(--font-display);font-weight:500;font-size:28px}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.mgrid button.full{grid-column:1/-1}
+.mgrid button small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.mgrid button.done small{color:var(--muted)}
+.decide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.decide .go{border-color:var(--good)}
+.decide .stop{border-color:var(--bad)}
+.skip{display:flex;flex-direction:column;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:6px}
+.skip .sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.skip button{min-height:38px;font-size:13px;text-align:center;padding:4px}
+.foot{flex:none;font-size:11px;color:var(--muted);text-align:center}
+.sheet{position:fixed;inset:0;background:rgba(22,35,58,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.sheet[hidden]{display:none}
+.sheet .box{background:var(--paper);border-radius:14px;max-width:460px;width:100%;max-height:100%;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.sheet h2{font-family:var(--font-display);font-weight:600;font-size:20px;margin:0}
+.sheet ul{margin:0;padding-left:20px}
+.sheet .row{display:flex;gap:8px;flex-wrap:wrap}
+.sheet .row button{flex:1;text-align:center}
+.big{font-family:var(--font-display);font-size:34px;font-weight:600;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion: reduce){button.shake{animation:none}}
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <h1>ฝึกตัดไฟแรงสูงและ LOTO<small>รถฝึก MG ZS EV · แบตเตอรี่ 394 V · 02-212-209/210</small></h1>
+    <div class="score">ผิด <b id="errOut">0</b><br>เวลา <span id="clock">0:00</span></div>
+  </header>
+
+  <div class="modes" role="group" aria-label="เลือกเหตุการณ์">
+    <span>เหตุการณ์</span>
+    <button id="mNormal" aria-pressed="true">ปกติ</button>
+    <button id="mRandom" aria-pressed="false">สุ่ม (อาจมีอุปกรณ์ชำรุด)</button>
+    <span class="sp"></span>
+    <button id="restart">เริ่มใหม่</button>
+  </div>
+
+  <div class="diagram">
+    <svg viewBox="0 0 360 230" role="img" aria-label="ผังรถมองจากด้านบน แสดงพื้นที่กั้น อินเวอร์เตอร์ แบตเตอรี่ 12 V แบตเตอรี่แรงสูงใต้พื้น และปลั๊กบริการ">
+      <g id="barrier" opacity="0">
+        <rect x="86" y="6" width="188" height="218" rx="14" fill="none" stroke="#C85A17" stroke-width="3" stroke-dasharray="8 6"/>
+        <polygon points="86,0 79,13 93,13" fill="#C85A17"/><polygon points="274,0 267,13 281,13" fill="#C85A17"/>
+        <polygon points="86,217 79,230 93,230" fill="#C85A17"/><polygon points="274,217 267,230 281,230" fill="#C85A17"/>
+        <rect x="147" y="216" width="66" height="14" rx="3" fill="#C85A17"/><text x="180" y="226.5" font-size="9.5" fill="#fff" text-anchor="middle" font-family="Sarabun">ห้ามเข้า HV</text>
+      </g>
+      <!-- wheels -->
+      <g fill="#16233A">
+        <rect x="99" y="46" width="12" height="34" rx="4"/><rect x="249" y="46" width="12" height="34" rx="4"/>
+        <rect x="99" y="160" width="12" height="34" rx="4"/><rect x="249" y="160" width="12" height="34" rx="4"/>
+      </g>
+      <!-- mirrors -->
+      <ellipse cx="103" cy="96" rx="7" ry="4" fill="#fff" stroke="#16233A" stroke-width="1.5"/>
+      <ellipse cx="257" cy="96" rx="7" ry="4" fill="#fff" stroke="#16233A" stroke-width="1.5"/>
+      <!-- body -->
+      <path d="M142 20 Q180 13 218 20 Q250 26 252 62 L254 182 Q252 210 220 214 Q180 219 140 214 Q108 210 106 182 L108 62 Q110 26 142 20 Z" fill="#fff" stroke="#16233A" stroke-width="2.5"/>
+      <!-- lights -->
+      <path d="M124 26 Q132 21 142 21 L140 27 Q130 28 124 31 Z" fill="#F2C14E" stroke="#16233A" stroke-width="1"/>
+      <path d="M236 26 Q228 21 218 21 L220 27 Q230 28 236 31 Z" fill="#F2C14E" stroke="#16233A" stroke-width="1"/>
+      <rect x="118" y="207" width="20" height="5" rx="2" fill="#B3261E"/><rect x="222" y="207" width="20" height="5" rx="2" fill="#B3261E"/>
+      <!-- glass and roof -->
+      <path d="M122 104 L238 104 L228 84 Q180 78 132 84 Z" fill="#CFDCE8" stroke="#16233A" stroke-width="1.2"/>
+      <path d="M124 186 L236 186 L230 198 Q180 203 130 198 Z" fill="#CFDCE8" stroke="#16233A" stroke-width="1.2"/>
+      <line x1="114" y1="110" x2="114" y2="180" stroke="#D9D4C7" stroke-width="2"/><line x1="246" y1="110" x2="246" y2="180" stroke="#D9D4C7" stroke-width="2"/>
+      <text x="4" y="18" font-size="10" fill="#5B6472" font-family="Sarabun">▲ หน้ารถ</text>
+      <!-- PEB under hood -->
+      <rect x="128" y="36" width="66" height="34" rx="5" fill="#EFEBE2" stroke="#16233A" stroke-width="1.5"/>
+      <text x="161" y="51" font-size="11" fill="#16233A" text-anchor="middle" font-family="Kanit" font-weight="500">PEB</text>
+      <text x="161" y="64" font-size="8.5" fill="#5B6472" text-anchor="middle" font-family="Sarabun">อินเวอร์เตอร์ + C</text>
+      <!-- 12V -->
+      <rect x="202" y="40" width="32" height="24" rx="4" fill="#EFEBE2" stroke="#16233A" stroke-width="1.5"/>
+      <text x="218" y="56" font-size="10" fill="#16233A" text-anchor="middle" font-family="Kanit">12 V</text>
+      <g id="neg12"><line x1="228" y1="40" x2="228" y2="32" stroke="#16233A" stroke-width="3"/><line x1="228" y1="32" x2="242" y2="32" stroke="#16233A" stroke-width="3"/></g>
+      <g id="neg12off" opacity="0"><line x1="234" y1="27" x2="246" y2="27" stroke="#16233A" stroke-width="3"/><circle cx="228" cy="36" r="4" fill="#B3261E"/></g>
+      <!-- orange cables -->
+      <path d="M148 70 V112" stroke="#E07A1F" stroke-width="5" fill="none"/>
+      <path d="M174 70 V112" stroke="#E07A1F" stroke-width="5" fill="none"/>
+      <!-- HV pack under floor -->
+      <rect x="120" y="112" width="120" height="70" rx="6" fill="#2F5D8A" fill-opacity=".92" stroke="#16233A" stroke-width="1.5"/>
+      <text x="128" y="130" font-size="10" fill="#fff" font-family="Sarabun">แบตเตอรี่ HV</text>
+      <text x="128" y="143" font-size="9" fill="#fff" font-family="Sarabun">ใต้พื้นรถ</text>
+      <g id="msd"><rect x="198" y="128" width="32" height="28" rx="4" fill="#E07A1F" stroke="#16233A" stroke-width="1.5"/><text x="214" y="146" font-size="10" fill="#fff" text-anchor="middle" font-family="Kanit">MSD</text></g>
+      <rect id="msdslot" x="198" y="128" width="32" height="28" rx="4" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 3" opacity="0"/>
+      <text id="timer" x="180" y="173" font-size="12" fill="#fff" text-anchor="middle" font-family="Kanit" opacity="0">รอ 5:00</text>
+      <!-- status labels left -->
+      <g font-family="Sarabun" font-size="10">
+        <text x="4" y="44" fill="#5B6472">สวิตช์</text><text id="swTxt" x="4" y="57" fill="#2E7D4F" font-family="Kanit" font-size="12">READY</text>
+        <text x="4" y="86" fill="#5B6472">กุญแจรถ</text><text id="keyTxt" x="4" y="99" fill="#16233A" font-family="Kanit" font-size="12">ในรถ</text>
+        <text x="4" y="128" fill="#5B6472">สายชาร์จ</text><text id="chgTxt" x="4" y="141" fill="#B3261E" font-family="Kanit" font-size="12">เสียบอยู่</text>
+        <text x="4" y="170" fill="#5B6472">ผู้ปฏิบัติ</text><text id="ppeTxt" x="4" y="183" fill="#B3261E" font-family="Kanit" font-size="12">ไม่มี PPE</text>
+      </g>
+      <!-- right: voltage and lockbox -->
+      <text x="320" y="44" font-size="10" fill="#5B6472" text-anchor="middle" font-family="Sarabun">แรงดันที่ PEB</text>
+      <text id="vTxt" x="320" y="62" font-size="15" fill="#16233A" text-anchor="middle" font-family="Kanit">? V</text>
+      <g id="lockbox" opacity="0.25">
+        <path d="M313 110 v-8 a7 7 0 0 1 14 0 v8" fill="none" stroke="#C85A17" stroke-width="3"/>
+        <rect x="290" y="110" width="60" height="42" rx="5" fill="#EFEBE2" stroke="#16233A" stroke-width="1.5"/>
+        <text x="320" y="127" font-size="9" fill="#16233A" text-anchor="middle" font-family="Sarabun">กล่องล็อก</text>
+        <text x="320" y="140" font-size="8.5" fill="#16233A" text-anchor="middle" font-family="Sarabun">MSD + กุญแจ</text>
+        <rect x="294" y="156" width="52" height="14" rx="2" fill="#C85A17"/><text x="320" y="166" font-size="8.5" fill="#fff" text-anchor="middle" font-family="Sarabun">ห้ามเปิด</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="chips" id="chips" aria-label="ความคืบหน้า 9 ขั้น"></div>
+
+  <div class="fb" id="fb" aria-live="polite"><b>เริ่มได้เลย</b> แตะการ์ดตามลำดับที่ควรทำจริง การ์ดถูกสลับลำดับ และมีการ์ดหลอกปนอยู่ นาฬิกาเดินตามเวลาจริง</div>
+
+  <section class="work" id="work">
+    <p class="cardlabel">เลือกขั้นตอนถัดไป</p>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <p class="foot">สื่อจำลองเพื่อฝึกลำดับความคิด ไม่ใช่คู่มือซ่อม งานจริงทำตามคู่มือรถคันนั้นและอยู่ในความควบคุมของผู้สอน<br><b style="font-weight:600;color:var(--ink)">จัดทำโดย หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี</b></p>
+</main>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="sumTitle">
+    <h2 id="sumTitle">สรุปผล</h2>
+    <div id="sumBody"></div>
+    <div class="row">
+      <button id="again">ฝึกอีกครั้ง</button>
+      <button id="againRand">ลองแบบสุ่ม</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var SPEED = 1, TAU = 100, VPACK = 394, WAIT = 300, LIMIT = 30;
+  var STEPS = [
+    {id:"s1", n:1, chip:"กั้น", label:"กั้นพื้นที่ วางกรวย และติดป้ายห้ามเข้า งานไฟฟ้าแรงสูง", req:[],
+      why:"กันคนที่ไม่เกี่ยวข้องออกจากพื้นที่ตั้งแต่ต้น และบอกทุกคนว่ากำลังมีงาน HV"},
+    {id:"s2", n:2, chip:"PPE", label:"เลือก PPE จากตู้เครื่องมือ แล้วตรวจสอบ", req:[],
+      why:"ถุงมือผ่านการตรวจป้าย วันทดสอบ ตรวจด้วยตา และทดสอบลมแล้ว สวมถุงมือหนังทับ และ PPE ครบ (บทที่ 7.9–7.12)"},
+    {id:"s3", n:3, chip:"DTC", label:"ต่อเครื่องสแกน อ่านและบันทึก DTC ไว้ก่อน", req:[],
+      why:"ต้องอ่านขณะระบบยังมีไฟ DTC ด้านฉนวนหรือคอนแทกเตอร์เตือนว่าการตัดไฟอาจไม่ปกติ"},
+    {id:"s4", n:4, chip:"OFF", label:"ปิดสวิตช์ ถอดสายชาร์จ นำกุญแจรถออกห่างจากรถ", req:["s3"],
+      why:"คอนแทกเตอร์เปิด ตัดแบตเตอรี่ออกจาก PEB และกันไม่ให้ระบบกลับมา READY เอง"},
+    {id:"s5", n:5, chip:"12V", label:"ถอดขั้วลบแบตเตอรี่ 12 V", req:["s4"],
+      why:"ตัดไฟเลี้ยงชุดควบคุม คอนแทกเตอร์ปิดกลับไม่ได้แม้มีคนกดสวิตช์"},
+    {id:"s6", n:6, chip:"MSD", label:"สวมถุงมือฉนวน ถอดปลั๊กบริการ (MSD)", req:["s1","s2","s5"],
+      why:"แยกแพ็กแบตเตอรี่ออกเป็นสองส่วน แรงดันในวงจรลดลงทันที"},
+    {id:"s7", n:7, chip:"ล็อก", label:"ใส่ MSD และกุญแจรถในกล่องล็อก คล้องแม่กุญแจส่วนตัว ติดป้าย", req:["s6"],
+      why:"กุญแจอยู่กับผู้ปฏิบัติงานคนเดียว คนอื่นเสียบ MSD กลับไม่ได้ เช่น ตอนเปลี่ยนกะ"},
+    {id:"s8", n:8, chip:"รอ", label:"รอให้ตัวเก็บประจุคายประจุอย่างน้อย 5 นาที", req:["s7"],
+      why:"ตัวเก็บประจุใน PEB ยังเก็บพลังงานอยู่หลังตัดแบตเตอรี่ คู่มือ ZS EV ให้รออย่างน้อย 5 นาที"},
+    {id:"s9", n:9, chip:"วัด", label:"ตรวจวัดแบบ live-dead-live ด้วยมิเตอร์ CAT III 1000 V", req:["s8"],
+      why:"ยืนยันด้วยการวัดเท่านั้นว่าปลอดไฟ ห้ามเดาจากเวลาที่รอ"}
+  ];
+  var DECOYS = [
+    {id:"d1", label:"ถอดขั้วต่อสายสีส้มที่ PEB ออกก่อน จะได้ตัดไฟเร็วขึ้น",
+      err:"ห้ามถอดขั้วต่อแรงสูงก่อนตัดไฟและยืนยันว่าปลอดไฟ ถ้ายังมีกระแสหรือแรงดันจะเกิดอาร์กที่มือผู้ปฏิบัติงาน"},
+    {id:"d2", label:"วาง MSD ไว้บนเบาะคนขับ ให้เพื่อนเห็นว่าถอดแล้ว",
+      err:"MSD ที่วางไว้ในที่เปิด ใครก็หยิบไปเสียบกลับได้ ต้องเก็บในกล่องล็อกที่มีแม่กุญแจของผู้ปฏิบัติงาน"},
+    {id:"d3", label:"ถอดถุงมือฉนวนออกตอนถอด MSD ให้จับได้ถนัด",
+      err:"ขณะถอด MSD ยังมีแรงดันเต็มแพ็กที่ขั้ว ต้องสวมถุงมือฉนวนตลอด"}
+  ];
+  var BYID = {}; STEPS.forEach(function(s){ BYID[s.id] = s; });
+
+  var st;
+  var mode = "normal";
+  function reset(newMode){
+    if(newMode) mode = newMode;
+    st = {done:{}, errors:0, mistakes:[], sim:0, offAt:null, waitAt:null, stuck: mode==="random" && Math.random()<0.5,
+      meter:{ref1:false,pp:false,pc:false,nc:false,ref2:false}, reading:null, finished:false, glove:null, order:null, kit:{}};
+    document.getElementById("mNormal").setAttribute("aria-pressed", mode==="normal");
+    document.getElementById("mRandom").setAttribute("aria-pressed", mode==="random");
+    document.getElementById("sheet").hidden = true;
+    buildCards(); renderChips(); renderDiagram(); renderScore();
+    say("info","<b>เริ่มได้เลย</b> แตะการ์ดตามลำดับที่ควรทำจริง การ์ดถูกสลับลำดับ และมีการ์ดหลอกปนอยู่ นาฬิกาเดินตามเวลาจริง");
+  }
+
+  function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+  var fb = document.getElementById("fb");
+  function say(kind, html){ fb.className = "fb"+(kind==="ok"?" ok":kind==="err"?" err":""); fb.innerHTML = html; fb.scrollTop = 0; }
+  function mistake(text){
+    st.errors++; if(st.mistakes.indexOf(text)<0) st.mistakes.push(text);
+    renderScore();
+  }
+  function renderScore(){
+    var e = document.getElementById("errOut"); e.textContent = st.errors; e.className = st.errors ? "err" : "";
+  }
+  function fmt(sec){ sec = Math.max(0,Math.round(sec)); return Math.floor(sec/60)+":"+("0"+(sec%60)).slice(-2); }
+
+  function buildCards(keep){
+    var work = document.getElementById("work");
+    work.innerHTML = '<p class="cardlabel">เลือกขั้นตอนถัดไป</p><div class="cards" id="cards"></div>';
+    var box = document.getElementById("cards");
+    if(!keep || !st.order) st.order = shuffle(STEPS.concat(DECOYS));
+    st.order.forEach(function(c){
+      var b = document.createElement("button"); b.textContent = c.label; b.id = "c-"+c.id;
+      if(st.done[c.id]){ b.classList.add("done"); b.disabled = true; }
+      b.addEventListener("click", function(){ pick(c, b); });
+      box.appendChild(b);
+    });
+  }
+  function shake(b){ b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); }
+
+  function pick(c, b){
+    if(st.finished) return;
+    if(c.err){ shake(b); mistake(c.label); say("err","<b>ผิด อันตราย</b> "+c.err); return; }
+    if(st.done[c.id]) return;
+    if(c.id==="s8" && st.waitAt!==null){ say("info","<b>กำลังรอ</b> ตัวเก็บประจุยังคายประจุอยู่ เหลือ "+fmt(WAIT-(st.sim-st.waitAt))+" นาที"); return; }
+    var miss = c.req.filter(function(r){ return !st.done[r]; });
+    if(miss.length){
+      var m = BYID[miss[0]];
+      var extra = c.id==="s9" && st.waitAt!==null ? " ตอนนี้ยังรอไม่ครบ 5 นาที" : "";
+      shake(b); mistake("ทำ \""+c.chip+"\" ก่อน \""+m.chip+"\"");
+      say("err","<b>ยังเร็วเกินไป</b> ต้อง"+m.label+" ก่อน"+extra+" เหตุผล: "+m.why);
+      return;
+    }
+    if(c.id==="s3" && st.done.s4){ return; }
+    if(c.id==="s8"){
+      st.waitAt = st.sim; b.disabled = true; renderChips(); showSkip();
+      say("info","<b>เริ่มจับเวลา</b> "+c.why+" ระหว่างนี้ยังห้ามแตะขั้วแรงสูง");
+      return;
+    }
+    if(c.id==="s9"){ openMeter(); return; }
+    if(c.id==="s2"){ openGlove(); return; }
+    if(c.id==="s6"){
+      var badPPE = ["face","cloth","shoe"].filter(function(k){ var o=cabOpt(k); return o && o.v==="bad"; });
+      if(badPPE.length){
+        shake(b);
+        badPPE.forEach(function(k){ mistake("ผู้สอนหยุดงานก่อนถอด MSD เพราะ"+CAB[k].t+"ไม่เหมาะ ("+cabOpt(k).t+")"); });
+        var msg = "<b>ผู้สอนหยุดงาน</b> "+badPPE.map(function(k){ return cabOpt(k).t+": "+cabOpt(k).n; }).join(" · ")+" เปลี่ยนที่ตู้ก่อนถอด MSD";
+        openCabinet("ppe", function(){ buildCards(true); say("info","<b>เปลี่ยน PPE แล้ว</b> แตะการ์ดถอด MSD อีกครั้ง"); }, badPPE);
+        say("err", msg);
+        return;
+      }
+    }
+    complete(c);
+  }
+
+
+  // ---------- ตู้เครื่องมือ: ผู้เล่นเลือกเอง เฉลยตอนจบ ----------
+  var CAB = {
+    glove:{g:"ppe", t:"ถุงมือ", o:[
+      {k:"c00", t:"ถุงมือฉนวน Class 00", v:"ok", n:"ใช้ได้ (ทนได้ 750 V DC เผื่อจาก 394 V ราว 350 V) รถ 800 V ต้องใช้ Class 0 ขึ้นไป"},
+      {k:"c0", t:"ถุงมือฉนวน Class 0", v:"ok", n:"เหมาะสม ทนได้ 1,500 V DC"},
+      {k:"c1", t:"ถุงมือฉนวน Class 1", v:"warn", n:"ปลอดภัยแต่หนามาก จับขั้วต่อเล็ก ๆ ยาก ทำงานช้า"},
+      {k:"gen", t:"ถุงมือยางล้างจาน", v:"bad", n:"ไม่ใช่ฉนวนไฟฟ้า ห้ามใช้"},
+      {k:"cot", t:"ถุงมือผ้า", v:"bad", n:"ไม่กันไฟฟ้าเลย"}]},
+    face:{g:"ppe", t:"ป้องกันหน้าและตา", o:[
+      {k:"shield", t:"หน้ากากกันอาร์ก + แว่น", v:"ok", n:"เหมาะสม กันประกายไฟตอนถอด MSD และวัดไฟ"},
+      {k:"glass", t:"แว่นนิรภัยอย่างเดียว", v:"warn", n:"กันเศษได้ แต่ไม่กันอาร์กที่หน้า ขั้นที่ยังมีไฟควรใช้หน้ากาก"},
+      {k:"none", t:"ไม่ใส่", v:"bad", n:"อาร์กจากแบตแรงสูงทำให้ตาบอดและหน้าไหม้ได้"}]},
+    cloth:{g:"ppe", t:"เสื้อผ้า", o:[
+      {k:"cotton", t:"แขนยาวผ้าฝ้าย/ชุดกันอาร์ก", v:"ok", n:"เหมาะสม ไม่ละลายติดผิว"},
+      {k:"poly", t:"เสื้อกีฬาโพลีเอสเตอร์", v:"bad", n:"ใยสังเคราะห์ละลายติดผิวเมื่อโดนอาร์ก"}]},
+    shoe:{g:"ppe", t:"รองเท้า", o:[
+      {k:"safety", t:"รองเท้านิรภัยพื้นฉนวน", v:"ok", n:"เหมาะสม"},
+      {k:"sneaker", t:"รองเท้าผ้าใบ", v:"warn", n:"ไม่กันของหนักตก เช่น ชิ้นส่วนแพ็กแบต"},
+      {k:"sandal", t:"รองเท้าแตะ", v:"bad", n:"ห้ามใส่ในพื้นที่ซ่อม"}]},
+    mat:{g:"ppe", t:"พื้นที่ยืน", o:[
+      {k:"mat", t:"ปูแผ่นยางฉนวน", v:"ok", n:"เหมาะสม เพิ่มฉนวนระหว่างตัวกับพื้น"},
+      {k:"floor", t:"ยืนบนพื้นปูนตรง ๆ", v:"warn", n:"พื้นเปียกหรือมีน้ำมันจะนำไฟ ควรปูแผ่นยาง"}]},
+    meter:{g:"meter", t:"เครื่องมือวัด", o:[
+      {k:"cat3", t:"มัลติมิเตอร์ CAT III 1000 V", v:"ok", n:"เหมาะสม"},
+      {k:"cat2", t:"มัลติมิเตอร์ CAT II 600 V", v:"warn", n:"พิกัดต่ำกว่าที่แนะนำ ทนแรงดันกระชากได้น้อยกว่า งาน EV ควรใช้ CAT III 1000 V ขึ้นไป"},
+      {k:"cheap", t:"มิเตอร์ราคาถูก ไม่ระบุ CAT", v:"bad", n:"ไม่รู้ว่าทนได้แค่ไหน ถ้าลัดวงจรภายในอาจระเบิดในมือ"},
+      {k:"pen", t:"ปากกาวัดไฟแบบไม่สัมผัส", v:"bad", n:"ตรวจจับได้เฉพาะไฟ AC ใช้กับแบต DC ไม่ได้"}]},
+    lead:{g:"meter", t:"สายวัด", o:[
+      {k:"good", t:"สายวัดมีปลอกกันนิ้ว ปลายโลหะสั้น", v:"ok", n:"เหมาะสม"},
+      {k:"old", t:"สายวัดเก่า ฉนวนแตก ปลายยาว", v:"bad", n:"มือโดนโลหะได้ และปลายยาวลัดวงจรขั้วข้างเคียงได้"}]}
+  };
+  var CAB_KEYS = Object.keys(CAB);
+  function cabOpt(key){ var k=st.kit[key]; return CAB[key].o.filter(function(o){ return o.k===k; })[0]; }
+  function openCabinet(group, after, only){
+    var work = el("work"), keys = only || CAB_KEYS.filter(function(k){ return CAB[k].g===group; });
+    var sel = {}; keys.forEach(function(k){ sel[k]=st.kit[k]||null; });
+    work.innerHTML = '<p class="cardlabel">'+(group==="ppe"?"ขั้นที่ 2 หยิบ PPE จากตู้ให้ครบทุกหมวด":"ขั้นที่ 9 หยิบเครื่องมือวัดจากตู้")+' (แจ้งผลทันทีเมื่อเลือก ต้องได้ ✔ ทุกหมวดจึงหยิบได้)</p><div class="cab" id="cab"></div><div class="decide"><button class="go" id="cabOk" disabled>หยิบชุดนี้</button><button id="cabBack">กลับไปหน้าการ์ด</button></div>';
+    var box = el("cab");
+    keys.forEach(function(k){
+      var d=document.createElement("div"); d.className="cgrp"; d.innerHTML='<p>'+CAB[k].t+'</p><div class="copts"></div><div class="cnote"></div>';
+      var row=d.querySelector(".copts"), note=d.querySelector(".cnote");
+      if(sel[k]){ var o0=CAB[k].o.filter(function(o){ return o.k===sel[k]; })[0]; if(o0.v!=="ok") sel[k]=null; else note.innerHTML='<span class="kitok">✔</span> '+o0.n; }
+      CAB[k].o.forEach(function(o){
+        var b=document.createElement("button"); b.textContent=o.t; b.setAttribute("aria-pressed", sel[k]===o.k);
+        b.addEventListener("click",function(){
+          if(o.v==="ok"){
+            sel[k]=o.k; Array.prototype.forEach.call(row.children,function(x){ x.setAttribute("aria-pressed", x===b); });
+            note.innerHTML='<span class="kitok">✔ ถูกต้อง</span> '+o.n; say("ok","<b>"+o.t+"</b> "+o.n);
+          } else if(o.v==="warn"){
+            shake(b); note.innerHTML='<span class="kitwarn">! ยังไม่ดีที่สุด</span> '+o.n+' เลือกตัวที่ปลอดภัยกว่า';
+            say("info","<b>"+o.t+" ยังไม่ดีที่สุด</b> "+o.n+" งานนี้ให้เลือกตัวที่ปลอดภัยที่สุด");
+          } else {
+            shake(b); mistake("หยิบ"+o.t+" ("+CAB[k].t+")");
+            note.innerHTML='<span class="kitbad">✘ ห้ามใช้</span> '+o.n;
+            say("err","<b>ห้ามใช้ "+o.t+"</b> "+o.n);
+          }
+          check();
+        });
+        row.appendChild(b);
+      });
+      box.appendChild(d);
+    });
+    function check(){ el("cabOk").disabled = keys.some(function(k){ return !sel[k]; }); }
+    check();
+    el("cabOk").addEventListener("click",function(){ keys.forEach(function(k){ st.kit[k]=sel[k]; }); after(); });
+    el("cabBack").addEventListener("click",function(){ buildCards(true); });
+    say("info", group==="ppe" ? "<b>ตู้ PPE</b> เลือกให้เหมาะกับงานแรงดัน 394 V DC ทุกหมวด เลือกผิดจะแจ้งทันที ของที่ห้ามใช้นับเป็นข้อผิด" : "<b>ตู้เครื่องมือวัด</b> เลือกเครื่องมือที่ใช้วัดแรงดัน DC ของแบตแรงสูงได้อย่างปลอดภัย เลือกผิดจะแจ้งทันที");
+  }
+  function kitTable(){
+    var rows = CAB_KEYS.filter(function(k){ return st.kit[k]; }).map(function(k){ var o=cabOpt(k), cls=o.v==="ok"?"kitok":o.v==="warn"?"kitwarn":"kitbad", mark=o.v==="ok"?"✔":o.v==="warn"?"!":"✘";
+      return "<li><span class=\""+cls+"\">"+mark+"</span> "+CAB[k].t+": "+o.t+" · "+o.n+"</li>"; });
+    return rows.length ? "<p style=\"margin:0\"><b>เครื่องมือและ PPE ที่เลือก</b></p><ul>"+rows.join("")+"</ul>" : "";
+  }
+
+  // ---------- ขั้นที่ 2: ตรวจถุงมือฉนวนและ PPE ----------
+  var GLOVES = [
+    {k:"ok", w:40}, {k:"expired", w:12}, {k:"pinhole", w:12}, {k:"cut", w:12}, {k:"oil", w:12}, {k:"noclass", w:12}
+  ];
+  function pickGlove(){ var r=Math.random()*100, a=0; for(var i=0;i<GLOVES.length;i++){ a+=GLOVES[i].w; if(r<a) return GLOVES[i].k; } return "ok"; }
+  var TH_M=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+  function thDate(d){ return d.getDate()+" "+TH_M[d.getMonth()]+" "+(d.getFullYear()+543); }
+  var GSTEPS = [
+    {k:"g1", t:"อ่านป้ายบนถุงมือ", s:"Class แรงดันใช้งาน มาตรฐาน"},
+    {k:"g2", t:"ดูวันทดสอบไฟฟ้า", s:"ตราประทับที่ข้อมือ"},
+    {k:"g3", t:"ตรวจด้วยตา ทั้งนอกและใน", s:"พลิกด้านใน ยืดดูรอยร้าว"},
+    {k:"g4", t:"ทดสอบลม", s:"ม้วนข้อมือกักลม บีบ ฟัง แนบแก้ม"},
+    {k:"g5", t:"ตรวจถุงมือหนังสวมทับ", s:"ไม่มีน้ำมัน เศษโลหะ รอยขาด"},
+    {k:"g6", t:"PPE อื่นและของบนตัว", s:"ถอดแหวน นาฬิกา สวมแว่น รองเท้า"}
+  ];
+  function newPair(forceOk){
+    var gk = st.kit.glove, k = (gk==="gen"||gk==="cot") ? "noclass" : (forceOk ? "ok" : pickGlove()), today=new Date(), test=new Date(today);
+    test.setMonth(test.getMonth() - (k==="expired" ? 8 : 2)); test.setDate(Math.max(1,test.getDate()-7));
+    st.glove = {kind:k, today:today, test:test, did:{}, pairs:(st.glove?st.glove.pairs:0)+1};
+  }
+  function monthsBetween(a,b){ return (b.getFullYear()-a.getFullYear())*12 + (b.getMonth()-a.getMonth()) - (b.getDate()<a.getDate()?1:0); }
+  function gloveSVG(){
+    var g=st.glove, d=g.did, inflated=!!d.g4, leak=inflated && (g.kind==="pinhole"||g.kind==="cut");
+    var fill = g.kind==="noclass" ? (st.kit.glove==="cot"?"#f4f1ea":"#f2d04b") : ({c00:"#e8b04a",c0:"#d9482b",c1:"#f0f0f0"}[st.kit.glove]||"#d9482b");
+    var sc = inflated ? 1.06 : 1;
+    var marks = "";
+    if(d.g3 && g.kind==="cut") marks += '<circle cx="47" cy="38" r="9" fill="none" stroke="#111" stroke-width="2.5"/><path d="M43 36 L51 41" stroke="#fff" stroke-width="2"/>';
+    if(d.g3 && g.kind==="oil") marks += '<ellipse cx="44" cy="70" rx="16" ry="11" fill="#7a5b1e" opacity=".55"/><circle cx="44" cy="70" r="17" fill="none" stroke="#111" stroke-width="2.5"/>';
+    if(leak){ var x = g.kind==="cut"?47:24, y = g.kind==="cut"?38:20;
+      marks += '<circle cx="'+x+'" cy="'+y+'" r="7" fill="none" stroke="#111" stroke-width="2.5"/><path d="M'+(x-10)+' '+(y-6)+' l-9 -5 M'+(x-11)+' '+y+' l-10 0 M'+(x-10)+' '+(y+6)+' l-9 5" stroke="#2878b5" stroke-width="2.5" stroke-linecap="round"/>'; }
+    var label = d.g1 ? (g.kind==="noclass" ? '<rect x="30" y="92" width="34" height="10" fill="#fff" stroke="#111"/><text x="47" y="100" font-size="7" text-anchor="middle" font-family="Sarabun">ทั่วไป</text>'
+      : '<rect x="28" y="92" width="38" height="10" fill="#fff" stroke="#111"/><text x="47" y="100" font-size="7" text-anchor="middle" font-family="Sarabun">'+({c00:"Class 00",c0:"Class 0",c1:"Class 1"}[st.kit.glove])+'</text>') : "";
+    return '<svg viewBox="0 0 92 118" role="img" aria-label="ถุงมือฉนวนที่กำลังตรวจ"><g transform="translate(46 60) scale('+sc+') translate(-46 -60)">'
+      + '<rect x="18" y="10" width="11" height="40" rx="5.5" fill="'+fill+'"/><rect x="31" y="4" width="11" height="46" rx="5.5" fill="'+fill+'"/><rect x="44" y="6" width="11" height="44" rx="5.5" fill="'+fill+'"/><rect x="57" y="12" width="10" height="38" rx="5" fill="'+fill+'"/>'
+      + '<rect x="17" y="40" width="51" height="46" rx="12" fill="'+fill+'"/><rect x="64" y="46" width="22" height="11" rx="5.5" transform="rotate(-35 66 52)" fill="'+fill+'"/>'
+      + '<rect x="22" y="82" width="42" height="30" rx="3" fill="'+fill+'" opacity="'+(inflated?0.75:1)+'"/>'
+      + (inflated ? '<path d="M22 86 q21 -6 42 0" stroke="#111" stroke-width="2" fill="none"/>' : '')
+      + '</g>' + marks + label + '</svg>';
+  }
+  var GFIND = {
+    g1:function(g){ if(g.kind==="noclass") return st.kit.glove==="cot" ? "ป้าย: <b>ถุงมือผ้าฝ้าย</b> สำหรับงานทั่วไป ไม่มีระบุ Class ไม่ใช่ฉนวน" : "ป้าย: <b>ถุงมือยางงานทั่วไป</b> ไม่มีระบุ Class และไม่มีมาตรฐาน IEC 60903";
+      var c={c00:"Class 00</b> · ใช้งานได้ถึง 500 V AC / 750 V DC",c0:"Class 0</b> · ใช้งานได้ถึง 1,000 V AC / 1,500 V DC",c1:"Class 1</b> · ใช้งานได้ถึง 7,500 V AC / 11,250 V DC"}[st.kit.glove];
+      return "ป้าย: <b>"+c+" · IEC 60903"; },
+    g2:function(g){ var m=monthsBetween(g.test,g.today); return "ทดสอบไฟฟ้าล่าสุด <b>"+thDate(g.test)+"</b> · วันนี้ "+thDate(g.today)+" · ห่างกัน <b>"+m+" เดือน</b>"; },
+    g3:function(g){ return g.kind==="cut" ? "พบ<b>รอยบาดเล็ก</b>ที่ร่องนิ้วกลาง เห็นชัดตอนยืดเนื้อยาง" : g.kind==="oil" ? "ฝ่ามือ<b>บวม นิ่ม เหนียว</b> มีคราบน้ำมัน" : "ไม่พบรู รอยบาด รอยไหม้ หรือรอยบวม"; },
+    g4:function(g){ return (g.kind==="pinhole"||g.kind==="cut") ? "ได้ยินเสียง<b>ฟู่</b> และรู้สึกลมออกที่แก้ม ถุงมือแฟบลง" : "ถุงมือพองค้าง ไม่มีเสียงหรือลมรั่ว"; },
+    g5:function(){ return "ถุงมือหนังสะอาด ไม่มีน้ำมันหรือเศษโลหะ สวมทับถุงมือยางแล้ว"; },
+    g6:function(){ return "ถอดแหวนและนาฬิกาแล้ว · สวม"+cabOpt("face").t+" · "+cabOpt("cloth").t+" · "+cabOpt("shoe").t+" · "+cabOpt("mat").t; }
+  };
+  function gloveBad(g){ return g.kind!=="ok"; }
+  function openGlove(){
+    if(!st.kit.glove){ openCabinet("ppe", openGlove); return; }
+    if(!st.glove) newPair(false);
+    var work = el("work");
+    work.innerHTML = '<p class="cardlabel">ขั้นที่ 2 ตรวจถุงมือฉนวนก่อนใช้ทุกครั้ง แตะตรวจให้ครบทุกข้อ แล้วตัดสินใจ (ถุงมือคู่ที่ '+st.glove.pairs+')</p>'
+      + '<div class="glove"><div class="gtop"><span id="gsvg"></span><div class="gfind" id="gfind"><p>ยังไม่ได้ตรวจ</p></div></div><div class="ggrid" id="ggrid"></div>'
+      + '<div class="decide"><button class="go" id="gPass">ผ่าน สวมใช้งาน</button><button class="stop" id="gFail">ไม่ผ่าน ติดป้ายห้ามใช้ เบิกคู่ใหม่</button></div></div>';
+    var grid = el("ggrid");
+    GSTEPS.forEach(function(q){
+      var b = document.createElement("button"); b.id = "g-"+q.k; b.innerHTML = q.t+"<small>"+q.s+"</small>";
+      if(st.glove.did[q.k]) b.classList.add("done");
+      b.addEventListener("click", function(){ gcheck(q, b); });
+      grid.appendChild(b);
+    });
+    el("gPass").addEventListener("click", function(){ gdecide(true); });
+    el("gFail").addEventListener("click", function(){ gdecide(false); });
+    renderGlove();
+    say("info","<b>ขั้นที่ 2 ตรวจถุงมือ</b> อ่านป้าย ดูวันทดสอบ ตรวจด้วยตา ทดสอบลม ตรวจถุงมือหนัง และ PPE อื่น ให้ครบก่อนตัดสินใจ");
+  }
+  function renderGlove(){
+    var g = st.glove; el("gsvg").innerHTML = gloveSVG();
+    var html = GSTEPS.filter(function(q){ return g.did[q.k]; }).map(function(q){ return "<p>• "+GFIND[q.k](g)+"</p>"; }).join("");
+    el("gfind").innerHTML = html || "<p>ยังไม่ได้ตรวจ</p>";
+    el("gfind").scrollTop = 1e4;
+  }
+  function gcheck(q, b){
+    var g = st.glove;
+    if(g.did[q.k]) return;
+    if(q.k==="g4" && !g.did.g3){ shake(b); mistake("ทดสอบลมก่อนตรวจด้วยตา"); say("err","<b>ตรวจด้วยตาก่อน</b> รอยบาดหรือรอยบวมเห็นได้ด้วยตา ถ้าพบแล้วไม่ต้องเป่าลม ทิ้งคู่นี้ได้เลย"); return; }
+    if(q.k==="g5" && !g.did.g4){ shake(b); say("info","<b>ยังไม่ถึงขั้นนี้</b> ตรวจถุงมือยางให้ครบก่อน แล้วค่อยสวมถุงมือหนังทับ"); return; }
+    g.did[q.k] = true; b.classList.add("done");
+    renderGlove();
+    var tip = {
+      g1:"Class 0 ทนได้ถึง 1,500 V DC พอสำหรับแบต 394 V ถุงมือที่ไม่มีป้ายระบุ Class ห้ามใช้กับงานไฟฟ้าแรงสูง",
+      g2:"ถุงมือฉนวนต้องทดสอบไฟฟ้าซ้ำทุก 6 เดือน เกินกำหนดห้ามใช้ แม้ดูสภาพดี",
+      g3:"ดูให้ทั่วรวมร่องนิ้ว พลิกด้านใน และยืดเนื้อยางเพื่อหารอยร้าว ยางที่บวมนิ่มเพราะน้ำมันเป็นฉนวนไม่ได้",
+      g4:"ม้วนข้อมือให้ลมอัดอยู่ในถุงมือ บีบแล้วฟังเสียง และแนบแก้มหรือหลังมือรอบนิ้วเพื่อจับลมรั่ว",
+      g5:"ถุงมือหนังกันถุงมือยางจากของมีคมและเศษโลหะ ต้องสวมทับทุกครั้ง",
+      g6:"โลหะบนตัวเป็นทางเดินของกระแสและเกิดอาร์ก แว่นนิรภัยกันประกายไฟ"
+    }[q.k];
+    say("info","<b>"+q.t+"</b> "+tip);
+  }
+  function gdecide(pass){
+    var g = st.glove, need = ["g1","g2","g3","g4"], miss = need.filter(function(k){ return !g.did[k]; });
+    if(pass){
+      if(miss.length){ mistake("สวมถุงมือโดยยังตรวจไม่ครบ"); say("err","<b>ยังตรวจไม่ครบ</b> ต้องอ่านป้าย ดูวันทดสอบ ตรวจด้วยตา และทดสอบลมก่อนสวมทุกครั้ง"); return; }
+      if(gloveBad(g)){
+        var why = {expired:"เลยรอบทดสอบ 6 เดือนแล้ว", pinhole:"มีรูรั่วที่ปลายนิ้ว", cut:"มีรอยบาดที่ร่องนิ้ว", oil:"ยางบวมจากน้ำมัน", noclass:"ไม่ใช่ถุงมือฉนวนสำหรับงานไฟฟ้า"}[g.kind];
+        mistake("สวมถุงมือที่ไม่ผ่าน ("+why+")");
+        say("err","<b>อันตราย ถุงมือคู่นี้ป้องกันไม่ได้</b> "+why+" ถ้าใช้ต่อ กระแสไหลผ่านมือได้ ต้องติดป้ายห้ามใช้และเบิกคู่ใหม่"); return;
+      }
+      if(!g.did.g5 || !g.did.g6){ say("info","<b>ถุงมือยางผ่านแล้ว</b> ยังต้องตรวจถุงมือหนังสวมทับ และ PPE อื่นให้ครบก่อน"); return; }
+      st.ppeChecked = true; complete(BYID.s2); buildCards(true); return;
+    }
+    if(miss.length && !(g.did.g1 && g.kind==="noclass") && !(g.did.g2 && g.kind==="expired") && !(g.did.g3 && (g.kind==="cut"||g.kind==="oil"))){
+      mistake("ทิ้งถุงมือโดยยังไม่พบข้อบกพร่อง"); say("err","<b>ยังไม่มีเหตุผลให้ทิ้ง</b> ตรวจให้พบข้อบกพร่องก่อน ถุงมือฉนวนราคาแพง และต้องรู้ว่าเสียเพราะอะไรเพื่อบันทึก"); return;
+    }
+    if(!gloveBad(g)){ mistake("ทิ้งถุงมือที่ผ่านการตรวจ"); say("err","<b>ถุงมือคู่นี้ผ่านทุกข้อ</b> ป้ายถูก วันทดสอบไม่เกิน 6 เดือน ไม่มีรอย และไม่รั่ว ใช้งานได้"); return; }
+    var good = {expired:"ถูกต้อง ถุงมือเลยรอบทดสอบ", pinhole:"ถูกต้อง ถุงมือรั่ว", cut:"ถูกต้อง ถุงมือมีรอยบาด", oil:"ถูกต้อง ยางเสื่อมจากน้ำมัน", noclass:"ถูกต้อง ไม่ใช่ถุงมือฉนวน"}[g.kind];
+    if(g.kind==="noclass"){ mistake("หยิบ"+cabOpt("glove").t+"จากตู้ ซึ่งไม่ใช่ถุงมือฉนวน"); st.kit.glove=null; st.glove=null; openGlove(); say("ok","<b>"+good+"</b> คืนตู้แล้ว เลือกถุงมือฉนวนที่มีป้าย Class ใหม่"); return; }
+    var keep5 = g.did.g5, keep6 = g.did.g6;
+    newPair(true); if(keep5) st.glove.did.g5 = true; if(keep6) st.glove.did.g6 = true;
+    openGlove();
+    say("ok","<b>"+good+"</b> ติดป้ายห้ามใช้และแยกเก็บแล้ว เบิกคู่ใหม่มาแล้ว ต้องตรวจคู่ใหม่ตั้งแต่ต้นอีกครั้ง");
+  }
+
+  function complete(c){
+    st.done[c.id] = true;
+    if(c.id==="s4") st.offAt = st.sim;
+    var b = document.getElementById("c-"+c.id); if(b){ b.classList.add("done"); b.disabled = true; }
+    renderChips(); renderDiagram();
+    say("ok","<b>ถูกต้อง ขั้นที่ "+c.n+"</b> "+c.why);
+  }
+
+  var SKIPS = [
+    {t:"+30 วินาที", add:30}, {t:"+1 นาที", add:60}, {t:"+2 นาที", add:120},
+    {t:"ข้ามไปวัดเลย", bad:"ข้ามการรอ ตัวเก็บประจุยังคายประจุไม่หมด ถ้าวัดตอนนี้จะเจอแรงดันสูง และถ้าไม่วัดแล้วแตะขั้วอาจถูกไฟดูด"},
+    {t:"แค่ 1 นาทีก็พอ", bad:"เวลารอมาจากคู่มือรถคันนั้น ZS EV ให้รออย่างน้อย 5 นาที ห้ามลดเอง"},
+    {t:"เปิดสวิตช์ให้คายเร็วขึ้น", bad:"เปิดสวิตช์ทำให้ระบบพยายามต่อไฟกลับ ห้ามทำเด็ดขาดระหว่างตัดไฟ"},
+    {t:"ลัดวงจรขั้วด้วยไขควงให้คายทันที", bad:"การลัดวงจรตัวเก็บประจุทำให้เกิดอาร์กและประกายไฟ เป็นอันตรายต่อผู้ปฏิบัติงาน ห้ามทำ"},
+    {t:"รอจนครบ 5 นาที", full:true}
+  ];
+  function showSkip(){
+    var work = el("work");
+    var d = document.createElement("div"); d.className = "skip"; d.id = "skip";
+    d.innerHTML = '<p class="cardlabel">แถบข้ามเวลา (ระหว่างรอคายประจุ) บางปุ่มเป็นการกระทำที่ห้ามทำ</p><div class="sg" id="sg"></div>';
+    work.insertBefore(d, work.firstChild);
+    shuffle(SKIPS.slice()).forEach(function(k){
+      var b = document.createElement("button"); b.textContent = k.t;
+      b.addEventListener("click", function(){
+        if(st.done.s8) return;
+        if(k.bad){ shake(b); mistake("ระหว่างรอ: "+k.t); say("err","<b>ผิด อันตราย</b> "+k.bad); return; }
+        var left = WAIT-(st.sim-st.waitAt);
+        st.sim += k.full ? Math.max(0,left) : Math.min(k.add, Math.max(0,left));
+        if(!k.full) say("info","<b>ข้ามเวลา "+k.t+"</b> เหลืออีก "+fmt(WAIT-(st.sim-st.waitAt))+" นาที");
+      });
+      el("sg").appendChild(b);
+    });
+  }
+  function hideSkip(){ var d = el("skip"); if(d) d.remove(); }
+
+  function renderChips(){
+    var box = document.getElementById("chips"); box.innerHTML = "";
+    STEPS.forEach(function(s){
+      var d = document.createElement("div");
+      d.className = "chip"+(st.done[s.id]?" done":(s.id==="s8"&&st.waitAt!==null)||(s.id==="s9"&&st.reading!==null)?" run":"");
+      d.innerHTML = "<b>"+s.n+"</b>"+s.chip; box.appendChild(d);
+    });
+  }
+  function el(id){ return document.getElementById(id); }
+  function renderDiagram(){
+    var d = st.done;
+    el("barrier").setAttribute("opacity", d.s1?1:0);
+    el("ppeTxt").textContent = d.s2 ? "PPE ครบ" : "ไม่มี PPE"; el("ppeTxt").setAttribute("fill", d.s2?"#2E7D4F":"#B3261E");
+    el("swTxt").textContent = d.s4 ? "OFF" : "READY"; el("swTxt").setAttribute("fill", d.s4?"#16233A":"#2E7D4F");
+    el("keyTxt").textContent = d.s7 ? "ในกล่องล็อก" : d.s4 ? "ห่างรถ" : "ในรถ";
+    el("chgTxt").textContent = d.s4 ? "ถอดแล้ว" : "เสียบอยู่"; el("chgTxt").setAttribute("fill", d.s4?"#2E7D4F":"#B3261E");
+    el("neg12").setAttribute("opacity", d.s5?0:1); el("neg12off").setAttribute("opacity", d.s5?1:0);
+    el("msd").setAttribute("opacity", d.s6?0:1); el("msdslot").setAttribute("opacity", d.s6?1:0);
+    el("lockbox").setAttribute("opacity", d.s7?1:0.25);
+    el("vTxt").textContent = st.reading===null ? "? V" : st.reading;
+  }
+
+  function voltage(){
+    if(st.stuck) return 186 + Math.sin(st.sim/7)*0.6;
+    if(st.offAt===null) return VPACK;
+    return VPACK*Math.exp(-(st.sim-st.offAt)/TAU);
+  }
+
+  // meter panel
+  var MBTN = [
+    {k:"ref1", t:"ทดสอบมิเตอร์กับแหล่งที่รู้ค่า", s:"live ครั้งแรก · แบตเตอรี่ 12 V สำรอง", full:true},
+    {k:"pp", t:"วัด HV+ กับ HV−", s:"ขั้วที่ PEB"},
+    {k:"pc", t:"วัด HV+ กับตัวถัง", s:"ขั้วบวกเทียบกราวด์"},
+    {k:"nc", t:"วัด HV− กับตัวถัง", s:"ขั้วลบเทียบกราวด์", full:true},
+    {k:"ref2", t:"ทดสอบมิเตอร์กับแหล่งที่รู้ค่าอีกครั้ง", s:"live ครั้งที่สอง · ยืนยันว่ามิเตอร์ยังดี", full:true}
+  ];
+  var vals = {};
+  function openMeter(){
+    if(!st.kit.meter){ openCabinet("meter", openMeter); return; }
+    st.reading = "0.0 V"; renderChips(); renderDiagram();
+    var work = el("work");
+    work.innerHTML = '<p class="cardlabel">ขั้นที่ 9 ตรวจวัดแบบ live-dead-live เกณฑ์ปลอดไฟ: ต่ำกว่า '+LIMIT+' V ทุกจุด (บทที่ 27) ใช้ค่าตามคู่มือรถเสมอ</p>'+
+      '<div class="meter"><div class="lcd"><span id="lcdLbl">'+cabOpt("meter").t+'</span><b id="lcd">--- V</b></div><div class="mgrid" id="mgrid"></div>'+
+      '<div class="decide"><button class="go" id="dGo" disabled>ปลอดไฟ เริ่มงานได้</button><button class="stop" id="dStop" disabled>ไม่ปลอดภัย หยุดงาน แจ้งผู้สอน</button></div></div>';
+    var g = el("mgrid");
+    MBTN.forEach(function(m){
+      var b = document.createElement("button"); b.id = "m-"+m.k; if(m.full) b.className = "full";
+      b.innerHTML = m.t+"<small>"+m.s+"</small>";
+      b.addEventListener("click", function(){ measure(m, b); });
+      g.appendChild(b);
+    });
+    el("dGo").addEventListener("click", function(){ decide("go"); });
+    el("dStop").addEventListener("click", function(){ decide("stop"); });
+    var cb=document.createElement("button"); cb.textContent="เปลี่ยนเครื่องมือวัด"; cb.className="full"; cb.style.gridColumn="1/-1";
+    cb.addEventListener("click",function(){ st.kit.meter=null; st.kit.lead=null; st.meter={ref1:false,pp:false,pc:false,nc:false,ref2:false}; vals={}; openMeter(); });
+    g.appendChild(cb);
+    say("info","<b>ขั้นที่ 9</b> ทดสอบมิเตอร์กับแหล่งที่รู้ค่าก่อน วัดขั้วแรงสูง 3 จุด แล้วทดสอบมิเตอร์ซ้ำ จากนั้นตัดสินใจ");
+  }
+  function show(v, lbl){ el("lcd").textContent = v.toFixed(1)+" V"; el("lcdLbl").textContent = lbl; st.reading = v.toFixed(1)+" V"; renderDiagram(); }
+  function measure(m, b){
+    var M = st.meter, pen = st.kit.meter==="pen";
+    if(pen){
+      if(m.k==="ref1"||m.k==="ref2"){ M[m.k]=true; el("lcd").textContent="เงียบ"; el("lcdLbl").textContent="ปากกาไม่ส่งเสียงกับแหล่ง 12 V DC"; b.classList.add("done");
+        say("err","<b>ทดสอบกับแหล่งที่รู้ค่าไม่ผ่าน</b> ปากกาวัดไฟจับได้เฉพาะไฟ AC จึงเงียบทั้งที่แบต 12 V มีไฟ เครื่องมือนี้เชื่อไม่ได้ กดเปลี่ยนเครื่องมือวัด"); return; }
+      shake(b); mistake("วัดไฟ DC ด้วยปากกาวัดไฟที่ทดสอบไม่ผ่าน");
+      say("err","<b>อย่าวัดต่อด้วยเครื่องมือนี้</b> ปากกาเงียบกับแหล่ง 12 V แล้ว ถ้าเงียบที่ขั้วแรงสูงก็ไม่ได้แปลว่าปลอดไฟ กดเปลี่ยนเครื่องมือวัด"); return;
+    }
+    var badTool = st.kit.lead==="old" ? "lead" : st.kit.meter==="cheap" ? "meter" : null;
+    if(badTool){
+      shake(b); mistake("ใช้"+cabOpt(badTool).t+" วัดไฟแรงสูง");
+      say("err", badTool==="lead" ? "<b>ตรวจสายวัดก่อนใช้แล้วไม่ผ่าน</b> ฉนวนสายแตกและปลายโลหะยาว มือโดนโลหะได้และอาจลัดวงจรขั้วข้างเคียง กดเปลี่ยนเครื่องมือวัด"
+        : "<b>มิเตอร์ไม่ระบุพิกัด CAT ห้ามใช้วัดแบตแรงสูง</b> ไม่รู้ว่าทนแรงดันกระชากได้แค่ไหน ถ้าฉนวนภายในทะลุอาจเกิดอาร์กในมือ กดเปลี่ยนเครื่องมือวัด");
+      return;
+    }
+    if(m.k==="ref1"){ M.ref1 = true; show(12.6,"แหล่งที่รู้ค่า 12 V"); b.classList.add("done");
+      say("ok","<b>มิเตอร์ทำงาน</b> อ่านแบตเตอรี่สำรองได้ 12.6 V ตามจริง ถ้ามิเตอร์หรือสายวัดเสีย จะเห็น 0 V ทั้งที่ยังมีไฟ"); return; }
+    if(!M.ref1){ shake(b); mistake("วัดขั้วแรงสูงก่อนทดสอบมิเตอร์");
+      say("err","<b>ข้าม live ครั้งแรก</b> ต้องพิสูจน์ก่อนว่ามิเตอร์อ่านได้จริง ถ้าฟิวส์มิเตอร์ขาด จะอ่านได้ 0 V แล้วเข้าใจผิดว่าปลอดไฟ"); return; }
+    if(m.k==="ref2"){
+      if(!(M.pp&&M.pc&&M.nc)){ shake(b); mistake("ทดสอบมิเตอร์ซ้ำก่อนวัดครบ 3 จุด"); say("err","<b>ยังวัดไม่ครบ</b> วัด HV+ กับ HV− และขั้วแต่ละข้างกับตัวถังให้ครบก่อน"); return; }
+      M.ref2 = true; show(12.6,"แหล่งที่รู้ค่า 12 V"); b.classList.add("done");
+      el("dGo").disabled = false; el("dStop").disabled = false;
+      var worst = Math.max(vals.pp, vals.pc, vals.nc);
+      say("ok","<b>มิเตอร์ยังดีหลังวัด</b> ค่าที่วัดได้: HV+/HV− "+vals.pp.toFixed(1)+" V · HV+/ตัวถัง "+vals.pc.toFixed(1)+" V · HV−/ตัวถัง "+vals.nc.toFixed(1)+" V สูงสุด "+worst.toFixed(1)+" V ตัดสินใจได้เลย");
+      return;
+    }
+    var V = voltage();
+    var v = m.k==="pp" ? V : m.k==="pc" ? V*0.52 : V*0.48;
+    vals[m.k] = v; M[m.k] = true; b.classList.add("done");
+    show(v, m.t.replace("วัด ",""));
+    say(v<LIMIT?"ok":"err", v<LIMIT ? "<b>"+v.toFixed(1)+" V</b> ต่ำกว่า "+LIMIT+" V" : "<b>"+v.toFixed(1)+" V</b> สูงกว่า "+LIMIT+" V มาก ยังมีแรงดันอันตราย อย่าแตะขั้ว");
+  }
+  function decide(choice){
+    var worst = Math.max(vals.pp, vals.pc, vals.nc);
+    var safe = worst < LIMIT;
+    if(choice==="go" && !safe){
+      mistake("ตัดสินใจเริ่มงานทั้งที่ยังวัดได้ "+worst.toFixed(0)+" V");
+      say("err","<b>อันตรายถึงชีวิต</b> วัดได้ "+worst.toFixed(1)+" V และไม่ลดลงแม้รอครบเวลา แปลว่ายังมีแหล่งจ่ายต่ออยู่ เช่น คอนแทกเตอร์ติดค้าง ต้องหยุดงานและแจ้งผู้สอน");
+      return;
+    }
+    if(choice==="stop" && safe){
+      mistake("หยุดงานทั้งที่ผลวัดผ่านเกณฑ์");
+      say("err","<b>ระวังเกินจำเป็น</b> ทุกจุดต่ำกว่า "+LIMIT+" V และมิเตอร์ผ่านการทดสอบทั้งก่อนและหลัง จึงถือว่าปลอดไฟตามขั้นตอน เริ่มงานได้");
+      return;
+    }
+    st.done.s9 = true; st.finished = true; renderChips();
+    finish(safe);
+  }
+  function finish(safe){
+    var body = el("sumBody");
+    var head = safe ? "ตัดไฟและยืนยันปลอดไฟสำเร็จ" : "หยุดงานได้ถูกต้อง";
+    var note = safe ? "เวลาจากปิดสวิตช์ถึงวัด "+fmt(st.sim-st.offAt)+" นาที แรงดันลดลงเหลือ "+vals.pp.toFixed(1)+" V"
+      : "รถคันนี้จำลองคอนแทกเตอร์ติดค้าง แรงดันค้างอยู่ราว 186 V แม้รอครบเวลา คนที่เชื่อแค่เวลารอจะถูกไฟดูด";
+    CAB_KEYS.forEach(function(k){ var o = st.kit[k] && cabOpt(k); if(o && o.v==="bad") mistake("เลือก"+CAB[k].t+": "+o.t); });
+    var html = '<p style="margin:0"><b>'+head+'</b></p><div class="big">ผิด '+st.errors+' ครั้ง</div><p style="margin:0">'+note+'</p>' + kitTable();
+    if(st.mistakes.length){ html += "<p style=\"margin:0\"><b>จุดที่ควรทบทวน</b></p><ul>"+st.mistakes.map(function(m){ return "<li>"+m+"</li>"; }).join("")+"</ul>"; }
+    else html += "<p style=\"margin:0\">ไม่ผิดเลย ลองโหมดสุ่มเพื่อเจอเหตุการณ์ผิดปกติ</p>";
+    html += '<p style="margin:0;color:#16233A;font-size:13px;font-weight:600">จัดทำโดย หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี</p><p style="margin:0;color:#5B6472;font-size:13px">ทบทวน: บทที่ 2.5 ตัวเก็บประจุลิงก์ดีซี · 2.9 live-dead-live · 7.15–7.16 LOTO · 27.4–27.5 ขั้นตอนตัดไฟและการวัด</p>';
+    body.innerHTML = html;
+    el("sheet").hidden = false; el("again").focus();
+  }
+
+  // timing
+  var last = null;
+  function tick(ts){
+    if(last===null) last = ts;
+    var dt = Math.min(0.1,(ts-last)/1000); last = ts;
+    if(!st.finished) st.sim += dt*SPEED;
+    el("clock").textContent = fmt(st.sim);
+    var t = el("timer");
+    if(st.waitAt!==null && !st.done.s8){
+      var left = WAIT-(st.sim-st.waitAt);
+      t.setAttribute("opacity",1); t.textContent = "รอ "+fmt(left);
+      if(left<=0){ t.setAttribute("opacity",0); hideSkip(); complete(BYID.s8); say("ok","<b>ครบ 5 นาที</b> ตัวเก็บประจุน่าจะคายประจุแล้ว แต่ยังต้องยืนยันด้วยการวัด"); }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  el("mNormal").addEventListener("click", function(){ reset("normal"); });
+  el("mRandom").addEventListener("click", function(){ reset("random"); });
+  el("restart").addEventListener("click", function(){ reset(); });
+  el("again").addEventListener("click", function(){ reset(); });
+  el("againRand").addEventListener("click", function(){ reset("random"); });
+
+  reset("normal");
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

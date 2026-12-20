@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>EV Hill Climb</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* layout idea: full-screen canvas game. HUD and touch pedals drawn on the canvas; menu and results are HTML sheets on top. Theme follows the 02-212-209 slides. */
+:root{
+  --paper:#F7F5F0; --ink:#16233A; --muted:#5B6472; --line:#D9D4C7; --soft:#EFEBE2;
+  --accent:#C85A17; --blue:#2F5D8A; --good:#2E7D4F; --bad:#B3261E;
+  --font-display:"Kanit",system-ui,sans-serif; --font-body:"Sarabun",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#9cc6e8;font-family:var(--font-body);color:var(--ink);overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.sheet{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:rgba(22,35,58,.45)}
+.sheet[hidden]{display:none}
+.box{background:var(--paper);border-radius:16px;width:100%;max-width:900px;max-height:100%;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+h1{font-family:var(--font-display);font-weight:600;font-size:26px;margin:0;line-height:1.15}
+h1 small{display:block;font-family:var(--font-body);font-weight:400;font-size:14px;color:var(--muted)}
+h2{font-family:var(--font-display);font-weight:500;font-size:16px;margin:0;color:var(--blue)}
+.cars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:560px){.cars{grid-template-columns:minmax(0,1fr)}}
+button{font:inherit;font-weight:600;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;min-height:44px;line-height:1.25}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.car{text-align:left;display:flex;flex-direction:column;gap:2px}
+.car b{font-family:var(--font-display);font-weight:500;font-size:17px}
+.car span{font-weight:400;font-size:13px;color:var(--muted)}
+.car[aria-pressed="true"]{border-color:var(--accent);border-width:3px;background:#FBEEE4}
+.rows{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+@media (min-width:700px){.rows{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.box .go{position:sticky;bottom:0;box-shadow:0 -8px 16px var(--paper)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.row .lab{font-weight:600;font-size:15px}
+.row .help{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
+.step{display:flex;align-items:center;gap:6px}
+.step button{min-width:44px;padding:4px 0;font-size:20px;text-align:center}
+.step output{min-width:96px;text-align:center;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
+.go{background:var(--accent);color:#fff;border-color:var(--accent);font-family:var(--font-display);font-size:20px;font-weight:500}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns button{flex:1}
+.note{font-size:12.5px;color:var(--muted);margin:0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td{padding:5px 2px;border-bottom:1px solid var(--soft)}
+td:last-child{text-align:right;font-weight:600}
+.big{font-family:var(--font-display);font-size:44px;font-weight:600;text-align:center;line-height:1}
+.reason{font-family:var(--font-display);font-size:20px;color:var(--bad);text-align:center}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="เกมขับรถไฟฟ้าขึ้นเขา"></canvas>
+
+<div class="sheet" id="menu">
+  <div class="box">
+    <h1>EV Hill Climb<small>ขับรถไฟฟ้าขึ้นเขาให้ไกลที่สุด ปรับซอฟต์แวร์ VCU และ BMS ก่อนออกตัว · วิชา 02-212-209/210</small></h1>
+    <h2>เลือกรถ</h2>
+    <div class="cars" id="cars"></div>
+    <h2>ซอฟต์แวร์ของรถ</h2>
+    <div class="rows" id="rows"></div>
+    <button class="go" id="goBtn">เริ่มขับ</button>
+    <p class="note">มือถือ: ถือแนวนอน แตะค้างปุ่มขวาล่างเพื่อเร่ง ซ้ายล่างเพื่อเบรก · คอมพิวเตอร์: ลูกศรขวาหรือ D เร่ง ลูกศรซ้ายหรือ A เบรก R เริ่มใหม่ Tab กราฟ Esc เมนู<br>แบตเตอรี่ในเกมเล็กกว่ารถจริงหลายเท่า เพื่อให้เห็นการใช้พลังงานในระยะสั้น ค่ารถเป็นค่าโดยประมาณเพื่อการเรียน</p>
+    <p class="note" style="color:var(--ink);font-weight:600;text-align:center">จัดทำโดย หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี</p>
+  </div>
+</div>
+
+<div class="sheet" id="over" hidden>
+  <div class="box" style="max-width:520px">
+    <div class="reason" id="oReason"></div>
+    <div class="big" id="oDist"></div>
+    <table id="oTbl"></table>
+    <p class="note" style="text-align:center">จัดทำโดย หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี</p>
+    <div class="btns"><button class="go" id="againBtn">เล่นอีกครั้ง</button><button id="menuBtn">ปรับซอฟต์แวร์</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+// ================================================================ data
+var VEH=[
+  {name:"รถเก๋งเล็ก",desc:"เบา แรงน้อย แบตเล็ก",color:"#2F5D8A",mass:1150,wb:2.45,r:0.31,tmax:200,pmax:60000,gear:7.5,cells:96,ah:3.0,idis:220,ichg:170,cda:0.65,drive:0},
+  {name:"SUV ไฟฟ้า",desc:"ใกล้เคียง ZS EV (ค่าประมาณ)",color:"#C85A17",mass:1550,wb:2.58,r:0.34,tmax:350,pmax:105000,gear:8.0,cells:108,ah:4.0,idis:300,ichg:250,cda:0.80,drive:0},
+  {name:"กระบะไฟฟ้า 2 มอเตอร์",desc:"หนัก แรงบิดสูง ขับสี่ล้อ",color:"#2E7D4F",mass:2150,wb:3.10,r:0.40,tmax:600,pmax:150000,gear:9.0,cells:108,ah:6.0,idis:420,ichg:350,cda:1.05,drive:2}
+];
+var DRIVES=["FWD ขับหน้า","RWD ขับหลัง","AWD สี่ล้อ"];
+var SET=[
+  {k:"tlim",l:"VCU จำกัดแรงบิด",u:"%",lo:40,hi:100,st:10,d:100,h:"ล้อฟรีน้อยลง แบตร้อนช้าลง แต่ขึ้นเนินชันยากขึ้น"},
+  {k:"regen",l:"VCU เบรกคืนพลังงาน",u:"%",lo:0,hi:100,st:10,d:80,h:"สัดส่วนแรงเบรกที่มอเตอร์ทำ ส่วนที่เหลือเป็นเบรกจานซึ่งทิ้งพลังงานเป็นความร้อน"},
+  {k:"lift",l:"VCU คืนพลังงานเมื่อปล่อยคันเร่ง",u:"%",lo:0,hi:60,st:10,d:20,h:"มอเตอร์หน่วงรถเองเมื่อไม่เหยียบอะไร (ขับแบบแป้นเดียว) ได้พลังงานกลับตอนลงเขา"},
+  {k:"tc",l:"VCU ป้องกันล้อฟรี (TC)",u:"",lo:0,hi:1,st:1,d:1,h:"ลดแรงบิดอัตโนมัติเมื่อล้อหมุนเร็วกว่าตัวรถ"},
+  {k:"drive",l:"การขับเคลื่อน",u:"",lo:0,hi:2,st:1,d:0,h:"ขึ้นเนินแล้วน้ำหนักถ่ายไปล้อหลัง ล้อหน้าจึงลื่นง่าย"},
+  {k:"tder",l:"BMS เริ่มลดกำลังที่",u:"°C",lo:40,hi:58,st:2,d:50,h:"เริ่มลดกระแสเมื่อเซลล์ร้อน ถึง 60 °C ตัดไฟจนกว่าจะเย็นลง"}
+];
+var G=9.81, FPS=60, SUB=10, DT=1/(FPS*SUB);
+var C={ink:"#16233A",paper:"#F7F5F0",muted:"#5B6472",accent:"#C85A17",blue:"#2F5D8A",good:"#2E7D4F",bad:"#B3261E",warn:"#B7791F"};
+function clamp(v,a,b){ return v<a?a:v>b?b:v; }
+
+// ================================================================ battery + BMS
+function Battery(v,tder){
+  this.ns=v.cells; this.ah=v.ah; this.idisMax=v.idis; this.ichgMax=v.ichg; this.rcell=0.0012; this.tder=tder;
+  this.soc=1; this.temp=32; this.tamb=32; this.cth=20000; this.ua=80; this.cutoff=false; this.derate=1;
+  this.i=0; this.eOut=0; this.eIn=0; this.tmaxSeen=32; this.vcell=this.ocv();
+}
+Battery.prototype.ocv=function(){ var s=clamp(this.soc,0,1); return 3.45+0.70*s-0.25*Math.exp(-12*s); };
+Battery.prototype.draw=function(preq,dt){
+  var t=this.temp;
+  if(this.cutoff && t<this.tder-5) this.cutoff=false;
+  if(t>=60) this.cutoff=true;
+  this.derate=1-0.7*clamp((t-this.tder)/Math.max(0.1,60-this.tder),0,1);
+  var idis=(this.cutoff||this.soc<=0)?0:this.idisMax*this.derate;
+  var ichg=this.cutoff?0:this.ichgMax*this.derate*clamp((1-this.soc)/0.08,0,1);
+  var ocv=this.ocv()*this.ns, R=this.rcell*this.ns, d=ocv*ocv-4*R*preq;
+  var i=d>0?(ocv-Math.sqrt(d))/(2*R):ocv/(2*R);
+  i=clamp(i,-ichg,idis);
+  var v=ocv-i*R, p=v*i;
+  this.i=i; this.vcell=v/this.ns;
+  this.soc=clamp(this.soc-i*dt/3600/this.ah,0,1);
+  this.temp+=(i*i*R-this.ua*(this.temp-this.tamb))*dt/this.cth;
+  this.tmaxSeen=Math.max(this.tmaxSeen,this.temp);
+  if(p>0) this.eOut+=p*dt/3600; else this.eIn+=-p*dt/3600;
+  return p;
+};
+
+// ================================================================ terrain
+function Terrain(seed){
+  var rnd=mulberry(seed); this.rnd=rnd;
+  this.ph=[rnd()*6.28,rnd()*6.28,rnd()*6.28,rnd()*6.28];
+  this.chargers=[]; this.coins=[]; this.nextCh=260; this.nCh=0; this.nextCoin=45; this.genTo=0;
+}
+function mulberry(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+Terrain.prototype.h=function(x){
+  if(x<30) return 0;
+  var d=x-30, amp=Math.min(0.6+d/260,6.5), p=this.ph;
+  var y=1.3*Math.sin(d*0.040+p[0])+0.7*Math.sin(d*0.093+p[1])+0.28*Math.sin(d*0.27+p[2])+0.10*Math.sin(d*0.61+p[3]);
+  return amp*y*Math.min(1,d/40)+d*0.02;
+};
+Terrain.prototype.slope=function(x){ return (this.h(x+0.05)-this.h(x-0.05))/0.1; };
+Terrain.prototype.gen=function(to){
+  while(this.nextCh<to){ this.chargers.push(this.nextCh); this.nCh++; this.nextCh+=330+70*this.nCh; }
+  while(this.nextCoin<to){ for(var k=0;k<5;k++){ var cx=this.nextCoin+k*1.6; this.coins.push({x:cx,y:this.h(cx)+1.3,got:false}); } this.nextCoin+=40+this.rnd()*50; }
+};
+
+// ================================================================ car physics (own 2D rigid body + suspension + tyre model)
+function Car(v,st,ter){
+  this.v=v; this.st=st; this.ter=ter;
+  this.drive=st.drive;
+  this.mw=25+20*v.r; this.mc=v.mass-2*this.mw;
+  this.L=v.wb+1.3; this.Hc=0.55;
+  this.I=this.mc*(this.L*this.L+this.Hc*this.Hc)/12*1.2;
+  this.Iw=0.6*this.mw*v.r*v.r;
+  this.ks=(v.mass*G/2)/0.15; this.cs=2*0.35*Math.sqrt(this.ks*this.mc/2);
+  this.drest=0.6; this.dmin=0.28; this.dmax=0.85;
+  this.x=5; this.y=ter.h(5)+v.r+0.1+0.45; this.th=0; this.vx=0; this.vy=0; this.w=0;
+  var self=this;
+  this.wheels=[-v.wb/2, v.wb/2].map(function(ax){ return {ax:ax,d:0.45,dd:0,Om:0,ang:0,contact:false,cx:0,cy:0}; });
+  var L=this.L,Hc=this.Hc;
+  this.pts=[[-L/2,-Hc/2],[L/2,-Hc/2],[L/2,Hc/2-0.1],[-L/2,Hc/2],[0.35,Hc/2+0.62],[-0.85,Hc/2+0.62],[0.75,Hc/2]];
+  this.head=[-0.25,Hc/2+0.3];
+  this.fricKw=0; this.tc=1; this.tcActive=false; this.tm=0; this.wm=0; this.pElec=0; this.regenKw=0;
+}
+Car.prototype.world=function(lx,ly){ var c=Math.cos(this.th),s=Math.sin(this.th); return [this.x+lx*c-ly*s, this.y+lx*s+ly*c]; };
+Car.prototype.vfwd=function(){ return this.vx*Math.cos(this.th)+this.vy*Math.sin(this.th); };
+Car.prototype.groundDist=function(px,py){ var h=this.ter.h(px), s=this.ter.slope(px), n=Math.sqrt(1+s*s); return {d:(py-h)/n, nx:-s/n, ny:1/n, tx:1/n, ty:s/n}; };
+Car.prototype.motor=function(thr,brk,batt,dt){
+  var v=this.v, st=this.st, driven=this.drive===0?[1]:this.drive===1?[0]:[0,1];
+  var wsum=0; driven.forEach(function(i){ wsum+=this.wheels[i].Om; },this);
+  var wdrv=wsum/driven.length, wm=wdrv*v.gear, vf=this.vfwd(), tmax=v.tmax*st.tlim/100;
+  var treq=0, braking=brk&&vf>0.8, tdes=0.5*G*v.mass*v.r;   // แรงเบรกที่ผู้ขับต้องการ ~0.5 g
+  if(thr) treq=tmax;
+  else if(brk){ if(braking) treq=-Math.min(v.tmax*st.regen/100, tdes/v.gear)*clamp(wm/20,0,1); else treq=-0.45*tmax; }
+  else if(vf>2 && st.lift>0) treq=-v.tmax*st.lift/100*clamp(wm/20,0,1);
+  this.tcActive=false;
+  var onG=driven.some(function(i){ return this.wheels[i].contact; },this);
+  if(st.tc && thr && onG){
+    var slip=wdrv*v.r-vf;
+    if(slip>1.2+0.1*Math.abs(vf)){ this.tc=Math.max(0.15,this.tc-3*dt); this.tcActive=true; } else this.tc=Math.min(1,this.tc+1.5*dt);
+  } else this.tc=Math.min(1,this.tc+3*dt);
+  if(treq>0) treq*=this.tc;
+  if(!thr && !brk && !onG) treq=0;
+  // ABS ของเบรกคืนพลังงาน: ลดแรงบิดเมื่อล้อขับเริ่มล็อก
+  if(treq<0 && vf>0.8 && onG){
+    var lock=vf-wdrv*v.r;
+    if(lock>1.5+0.12*vf) this.rg=Math.max(0.2,(this.rg||1)-4*dt); else this.rg=Math.min(1,(this.rg||1)+2*dt);
+    treq*=this.rg; if(this.rg<0.95) this.tcActive=true;
+  }
+  if(Math.abs(wm)>1250 && treq*wm>0) treq=0;
+  var we=Math.max(Math.abs(wm),1);
+  if(Math.abs(treq)*we>v.pmax) treq=Math.sign(treq)*v.pmax/we;
+  var eta=Math.max(0.6,0.93-0.10*Math.pow(Math.abs(treq)/v.tmax,2)-0.12*Math.exp(-Math.abs(wm)/60));
+  var pm=treq*wm, aux=600, preq=(pm>=0?pm/eta:pm*eta)+aux;
+  var pok=batt.draw(preq,dt);
+  if(pm>1 && pok<preq) treq*=Math.max(0,(pok-aux)*eta)/pm;
+  else if(pm<-1 && pok>preq){ var av=Math.max(0,(aux-pok)/eta); treq*=Math.min(1,av/-pm); }
+  if(Math.abs(pm)<=1 && batt.cutoff) treq=0;
+  this.tm=treq; this.wm=wm; this.pElec=pok; this.regenKw=Math.max(0,-(pok-aux)/1000);
+  var td=[0,0]; driven.forEach(function(i){ td[i]=treq*v.gear/driven.length; });
+  // เบรกผสม: มอเตอร์คืนพลังงานก่อน เบรกจานเติมส่วนที่ขาด
+  var fcap=braking?Math.max(0,tdes-Math.max(0,-treq*v.gear))/2:0;
+  this.fricKw=braking?fcap*2*Math.max(0,vf)/v.r/1000:0;
+  return {td:td, fcap:fcap};
+};
+Car.prototype.step=function(thr,brk,batt,dt){
+  var v=this.v, ctl=this.motor(thr,brk,batt,dt);
+  var c=Math.cos(this.th), s=Math.sin(this.th), upx=-s, upy=c, fx=c, fy=s;
+  var Fx=-0.5*1.2*v.cda*Math.hypot(this.vx,this.vy)*this.vx, Fy=-this.mc*G-0.5*1.2*v.cda*Math.hypot(this.vx,this.vy)*this.vy, T=0, self=this;
+  function apply(px,py,ax,ay){ Fx+=ax; Fy+=ay; T+=(px-self.x)*ay-(py-self.y)*ax; }
+  for(var i=0;i<2;i++){
+    var wh=this.wheels[i];
+    var A=this.world(wh.ax,-0.1), Cx=A[0]-upx*wh.d, Cy=A[1]-upy*wh.d;
+    wh.cx=Cx; wh.cy=Cy;
+    var rx=Cx-this.x, ry=Cy-this.y;
+    var vcx=this.vx-this.w*ry-upx*wh.dd, vcy=this.vy+this.w*rx-upy*wh.dd;
+    var g=this.groundDist(Cx,Cy), pen=v.r-g.d, gx=0, gy=0, ft=0;
+    wh.contact=pen>0;
+    if(pen>0){
+      var vn=vcx*g.nx+vcy*g.ny, fn=Math.max(0,4e5*pen-4800*vn);
+      var vt=vcx*g.tx+vcy*g.ty-wh.Om*v.r;
+      ft=-1.05*fn*clamp(vt/0.8,-1,1);
+      gx=g.nx*fn+g.tx*ft; gy=g.ny*fn+g.ty*ft;
+    }
+    // wheel spin
+    var tq=ctl.td[i]-ft*v.r;
+    if(ctl.fcap>0 && wh.contact){
+      var vfw=this.vfwd(), cap=ctl.fcap*((vfw-wh.Om*v.r)>1.5+0.12*vfw?0.15:1);   // ABS ของเบรกจาน
+      var tb=clamp(wh.Om*this.Iw/dt*0.5,-cap,cap); tq-=tb; T-=tb;
+    }
+    wh.Om+=tq/this.Iw*dt;
+    T+=ctl.td[i];
+    wh.ang+=wh.Om*dt;
+    // suspension (1-DOF along body up axis)
+    var fs=this.ks*(this.drest-wh.d)-this.cs*wh.dd;
+    if(wh.d<this.dmin) fs+=3e5*(this.dmin-wh.d)-2000*wh.dd;
+    if(wh.d>this.dmax) fs-=3e5*(wh.d-this.dmax)+2000*wh.dd;
+    var gup=gx*upx+gy*upy;
+    var acc=(fs-gup+this.mw*G*upy)/this.mw;
+    wh.dd+=acc*dt; wh.d+=wh.dd*dt;
+    apply(A[0],A[1],upx*fs,upy*fs);
+    var gf=gx*fx+gy*fy+this.mw*(-G)*fy;
+    apply(Cx,Cy,fx*gf,fy*gf);
+  }
+  // body against ground
+  for(var k=0;k<this.pts.length;k++){
+    var P=this.world(this.pts[k][0],this.pts[k][1]), gd=this.groundDist(P[0],P[1]), pn=0.05-gd.d;
+    if(pn>0){
+      var prx=P[0]-this.x, pry=P[1]-this.y, pvx=this.vx-this.w*pry, pvy=this.vy+this.w*prx;
+      var pvn=pvx*gd.nx+pvy*gd.ny, pfn=Math.max(0,3e5*pn-2.2e4*pvn), pvt=pvx*gd.tx+pvy*gd.ty, pft=-0.6*pfn*clamp(pvt/0.5,-1,1);
+      apply(P[0],P[1],gd.nx*pfn+gd.tx*pft,gd.ny*pfn+gd.ty*pft);
+    }
+  }
+  this.vx+=Fx/this.mc*dt; this.vy+=Fy/this.mc*dt; this.w+=T/this.I*dt;
+  this.x+=this.vx*dt; this.y+=this.vy*dt; this.th+=this.w*dt;
+};
+Car.prototype.headHit=function(){ var P=this.world(this.head[0],this.head[1]); return this.groundDist(P[0],P[1]).d<0.17; };
+
+// ================================================================ game state
+var cv=document.getElementById("cv"), ctx=cv.getContext("2d");
+var W=0,H=0,DPR=1,S=1,VW=860,VH=480,PPM=30;
+var st={}; SET.forEach(function(q){ st[q.k]=q.d; });
+var vi=1; st.drive=VEH[vi].drive;
+var best={}; try{ best=JSON.parse(localStorage.getItem("evhc-best")||"{}"); }catch(e){ best={}; }
+var game=null, state="menu", showGraph=false;
+var keys={}, pedals={gas:false,brake:false}, touches={};
+
+function resize(){
+  DPR=Math.min(2,window.devicePixelRatio||1); W=window.innerWidth; H=window.innerHeight;
+  cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
+  S=Math.min(W/860,H/480); if(H>W) S=Math.min(W/520,H/700);
+  VW=W/S; VH=H/S;
+  PPM=Math.max(18,Math.min(W/24,H/12.5));
+}
+window.addEventListener("resize",resize); resize();
+
+function start(){
+  var v=VEH[vi], ter=new Terrain((Math.random()*1e9)|0);
+  var stc=Object.assign({},st);
+  game={v:v,st:stc,ter:ter,batt:new Battery(v,stc.tder),car:null,dist:0,coins:0,dead:0,reason:"",hist:[],msg:"",msgT:0,camx:0,camy:0};
+  game.car=new Car(v,stc,ter);
+  game.camx=game.car.x; game.camy=game.car.y;
+  ter.gen(200);
+  state="play"; document.getElementById("menu").hidden=true; document.getElementById("over").hidden=true;
+}
+function end(reason){
+  game.reason=reason; state="over";
+  if(game.dist>(best[game.v.name]||0)){ best[game.v.name]=Math.floor(game.dist); try{ localStorage.setItem("evhc-best",JSON.stringify(best)); }catch(e){} }
+  var b=game.batt, km=Math.max(0.01,game.dist/1000), s=game.st;
+  document.getElementById("oReason").textContent=reason;
+  document.getElementById("oDist").textContent=Math.floor(game.dist)+" m";
+  var rows=[["รถ",game.v.name],["สถิติของรถคันนี้",(best[game.v.name]||0)+" m"],["เหรียญ",game.coins],["พลังงานที่ใช้จากแบตเตอรี่",b.eOut.toFixed(0)+" Wh"],
+    ["พลังงานที่คืนจากการเบรก",b.eIn.toFixed(0)+" Wh ("+(b.eOut?b.eIn/b.eOut*100:0).toFixed(0)+"%)"],["พลังงานสุทธิต่อระยะทาง",((b.eOut-b.eIn)/km).toFixed(0)+" Wh/km"],
+    ["อุณหภูมิเซลล์สูงสุด",b.tmaxSeen.toFixed(1)+" °C"],["ซอฟต์แวร์","แรงบิด "+s.tlim+"% · เบรกคืน "+s.regen+"% · ปล่อยคันเร่ง "+s.lift+"% · TC "+(s.tc?"เปิด":"ปิด")+" · "+DRIVES[s.drive].split(" ")[0]+" · BMS "+s.tder+" °C"]];
+  document.getElementById("oTbl").innerHTML=rows.map(function(r){ return "<tr><td>"+r[0]+"</td><td>"+r[1]+"</td></tr>"; }).join("");
+  document.getElementById("over").hidden=false;
+}
+function toMenu(){ state="menu"; buildMenu(); document.getElementById("over").hidden=true; document.getElementById("menu").hidden=false; }
+function flash(t){ game.msg=t; game.msgT=2.5; }
+
+function update(){
+  if(state!=="play") return;
+  var thr=keys.ArrowRight||keys.KeyD||pedals.gas, brk=keys.ArrowLeft||keys.KeyA||pedals.brake;
+  var car=game.car, b=game.batt;
+  for(var i=0;i<SUB;i++) car.step(thr,brk,b,DT);
+  game.dist=Math.max(game.dist,car.x-5);
+  game.ter.gen(car.x+120);
+  game.ter.coins=game.ter.coins.filter(function(c){ return c.x>car.x-40; });
+  game.ter.coins.forEach(function(c){ if(!c.got && (c.x-car.x)*(c.x-car.x)+(c.y-car.y)*(c.y-car.y)<2.2*2.2){ c.got=true; game.coins++; } });
+  game.ter.chargers=game.ter.chargers.filter(function(cx){ if(Math.abs(cx-car.x)<1.8){ b.soc=1; flash("สถานีชาร์จ: แบตเตอรี่เต็ม 100%"); return false; } return cx>car.x-30; });
+  game.hist.push([car.pElec/1000,b.temp]); if(game.hist.length>FPS*15) game.hist.shift();
+  if(game.msgT>0) game.msgT-=1/FPS;
+  if(car.headHit()) end("หัวคนขับกระแทกพื้น");
+  else if(b.soc<=0.001 && Math.abs(car.vfwd())<0.4){ game.dead+=1/FPS; if(game.dead>2.5) end("แบตเตอรี่หมด"); }
+  else game.dead=0;
+  if(!isFinite(car.x)||!isFinite(car.y)) end("ฟิสิกส์ผิดพลาด เริ่มใหม่");
+  var tx=car.x+(W>H?5:2), ty=car.y+1;
+  game.camx+=(tx-game.camx)*0.12; game.camy+=(ty-game.camy)*0.12;
+}
+
+// ================================================================ drawing
+function sx(x){ return W*(H>W?0.3:0.36)+(x-game.camx)*PPM; }
+function sy(y){ return H*0.6-(y-game.camy)*PPM; }
+function font(px,bold){ return (bold?"600 ":"400 ")+px+"px "+(bold?"Kanit":"Sarabun")+", system-ui, sans-serif"; }
+function rrect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function txt(s,x,y,f,col,al,bl){ ctx.font=f; ctx.fillStyle=col; ctx.textAlign=al||"left"; ctx.textBaseline=bl||"alphabetic"; ctx.fillText(s,x,y); }
+
+function drawWorld(){
+  var g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,"#96c3ea"); g.addColorStop(1,"#e6f0f5");
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  [["#aec4d4",0.15,H*0.09,H*0.46],["#8fb3a5",0.3,H*0.07,H*0.56]].forEach(function(L,li){
+    ctx.fillStyle=L[0]; ctx.beginPath(); ctx.moveTo(0,H);
+    for(var x=0;x<=W+20;x+=20){ var wx=x/PPM+game.camx*L[1]; ctx.lineTo(x,L[3]-L[2]*Math.sin(wx*0.08+li)-0.5*L[2]*Math.sin(wx*0.21)); }
+    ctx.lineTo(W,H); ctx.fill();
+  });
+  var ter=game.ter, x0=game.camx-W*0.4/PPM-2, x1=game.camx+W/PPM+2, step=0.5;
+  ctx.beginPath(); ctx.moveTo(sx(x0),H);
+  for(var x=x0;x<=x1;x+=step) ctx.lineTo(sx(x),sy(ter.h(x)));
+  ctx.lineTo(sx(x1),H); ctx.closePath(); ctx.fillStyle="#8b6240"; ctx.fill();
+  ctx.beginPath(); for(x=x0;x<=x1;x+=step){ if(x===x0) ctx.moveTo(sx(x),sy(ter.h(x))); else ctx.lineTo(sx(x),sy(ter.h(x))); }
+  ctx.strokeStyle="#54963e"; ctx.lineWidth=Math.max(6,PPM*0.28); ctx.lineJoin="round"; ctx.stroke();
+  // distance posts
+  for(var m=Math.ceil(x0/100)*100; m<x1; m+=100){
+    if(m<=0) continue;
+    var px=sx(m+5), py=sy(ter.h(m+5));
+    ctx.strokeStyle=C.ink; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px,py-PPM*1.7); ctx.stroke();
+    ctx.fillStyle=C.paper; rrect(px-28,py-PPM*1.7-24,56,24,4); ctx.fill();
+    txt(m+" m",px,py-PPM*1.7-12,font(13,true),C.ink,"center","middle");
+  }
+  ter.chargers.forEach(function(cx){
+    if(cx<x0||cx>x1) return; var px=sx(cx), py=sy(ter.h(cx)), k=PPM/36;
+    ctx.fillStyle=C.good; rrect(px-14*k,py-70*k,28*k,70*k,5*k); ctx.fill();
+    ctx.fillStyle="#e6f5eb"; rrect(px-9*k,py-62*k,18*k,20*k,3*k); ctx.fill();
+    ctx.fillStyle="#ffd640"; ctx.beginPath(); ctx.moveTo(px+2*k,py-60*k); ctx.lineTo(px-5*k,py-50*k); ctx.lineTo(px,py-50*k); ctx.lineTo(px-3*k,py-43*k); ctx.lineTo(px+5*k,py-53*k); ctx.lineTo(px,py-53*k); ctx.fill();
+    txt("ชาร์จ",px,py-78*k,font(Math.max(12,15*k),true),C.good,"center");
+  });
+  ter.coins.forEach(function(c){ if(c.got||c.x<x0||c.x>x1) return; ctx.fillStyle="#f0be28"; ctx.beginPath(); ctx.arc(sx(c.x),sy(c.y),PPM*0.3,0,6.283); ctx.fill(); ctx.strokeStyle="#be8c14"; ctx.lineWidth=2; ctx.stroke(); });
+  drawCar();
+}
+function drawCar(){
+  var car=game.car, L=car.L, Hc=car.Hc;
+  function P(lx,ly){ var w=car.world(lx,ly); return [sx(w[0]),sy(w[1])]; }
+  function poly(pts,fill,stroke){ ctx.beginPath(); pts.forEach(function(q,i){ var p=P(q[0],q[1]); if(i) ctx.lineTo(p[0],p[1]); else ctx.moveTo(p[0],p[1]); }); ctx.closePath(); if(fill){ ctx.fillStyle=fill; ctx.fill(); } if(stroke){ ctx.strokeStyle=stroke; ctx.lineWidth=2; ctx.stroke(); } }
+  // suspension struts
+  car.wheels.forEach(function(wh){ var a=P(wh.ax,-0.1); ctx.strokeStyle="#555"; ctx.lineWidth=Math.max(3,PPM*0.1); ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(sx(wh.cx),sy(wh.cy)); ctx.stroke(); });
+  poly([[-L/2,-Hc/2],[L/2,-Hc/2],[L/2+0.05,Hc/2-0.1],[L/2-0.35,Hc/2],[0.75,Hc/2],[0.35,Hc/2+0.62],[-0.85,Hc/2+0.62],[-L/2+0.1,Hc/2+0.05]],car.v.color,C.ink);
+  poly([[-0.75,Hc/2+0.05],[0.62,Hc/2+0.05],[0.3,Hc/2+0.52],[-0.7,Hc/2+0.52]],"#cde1f0");
+  var k=clamp((game.batt.temp-30)/30,0,1);
+  poly([[-L/2+0.5,-Hc/2+0.05],[L/2-0.6,-Hc/2+0.05],[L/2-0.6,-Hc/2+0.22],[-L/2+0.5,-Hc/2+0.22]],"rgb("+Math.round(47+150*k)+","+Math.round(93-50*k)+","+Math.round(138-110*k)+")");
+  var hl=P(L/2-0.05,Hc/2-0.15); ctx.fillStyle="#ffdc5a"; ctx.beginPath(); ctx.arc(hl[0],hl[1],PPM*0.11,0,6.283); ctx.fill();
+  var tl=P(-L/2+0.05,Hc/2-0.1); ctx.fillStyle=C.bad; ctx.beginPath(); ctx.arc(tl[0],tl[1],PPM*0.11,0,6.283); ctx.fill();
+  var hd=P(-0.25,Hc/2+0.3); ctx.fillStyle="#f0c8a0"; ctx.beginPath(); ctx.arc(hd[0],hd[1],PPM*0.18,0,6.283); ctx.fill(); ctx.strokeStyle=C.ink; ctx.lineWidth=2; ctx.stroke();
+  car.wheels.forEach(function(wh){
+    var px=sx(wh.cx), py=sy(wh.cy), rr=car.v.r*PPM;
+    ctx.fillStyle="#1e1e22"; ctx.beginPath(); ctx.arc(px,py,rr,0,6.283); ctx.fill();
+    ctx.fillStyle="#afb4bc"; ctx.beginPath(); ctx.arc(px,py,rr*0.55,0,6.283); ctx.fill();
+    ctx.strokeStyle="#5a5f69"; ctx.lineWidth=2;
+    for(var j=0;j<5;j++){ var a=wh.ang+j*1.2566; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px+rr*0.5*Math.cos(a),py+rr*0.5*Math.sin(a)); ctx.stroke(); }
+  });
+}
+function panel(x,y,w,h){ ctx.fillStyle="rgba(255,255,255,0.86)"; rrect(x,y,w,h,10); ctx.fill(); }
+function bar(x,y,w,h,f,col){ ctx.fillStyle="#e1ded6"; rrect(x,y,w,h,h/2); ctx.fill(); if(f>0){ ctx.fillStyle=col; rrect(x,y,Math.max(h,w*clamp(f,0,1)),h,h/2); ctx.fill(); } ctx.strokeStyle=C.ink; ctx.lineWidth=1.5; rrect(x,y,w,h,h/2); ctx.stroke(); }
+
+var BTN={};
+function drawHud(){
+  var car=game.car, b=game.batt, v=game.v;
+  ctx.save(); ctx.scale(S,S);
+  var pad=10, narrow=VW<760;
+  // distance
+  panel(pad,pad,150,62);
+  txt(Math.floor(game.dist)+" m",pad+12,pad+36,font(30,true),C.ink);
+  txt("สถิติ "+(best[v.name]||0)+" · เหรียญ "+game.coins,pad+12,pad+55,font(13),C.muted);
+  // battery
+  var bx=pad+160, bw=narrow?200:260;
+  panel(bx,pad,bw,62);
+  var socCol=b.soc>0.3?C.good:b.soc>0.12?C.warn:C.bad;
+  txt("SOC "+(b.soc*100).toFixed(0)+"%",bx+10,pad+19,font(14,true),C.ink);
+  txt(b.vcell.toFixed(2)+" V/เซลล์",bx+bw-10,pad+19,font(13),C.muted,"right");
+  bar(bx+10,pad+24,bw-20,12,b.soc,socCol);
+  var tcol=b.cutoff?C.bad:b.temp>=b.tder?C.warn:C.blue;
+  bar(bx+10,pad+44,bw-80,9,(b.temp-25)/40,tcol);
+  [[b.tder,C.warn],[60,C.bad]].forEach(function(m){ var mx=bx+10+(bw-80)*(m[0]-25)/40; ctx.strokeStyle=m[1]; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(mx,pad+41); ctx.lineTo(mx,pad+56); ctx.stroke(); });
+  txt(b.temp.toFixed(1)+" °C",bx+bw-10,pad+53,font(13,true),tcol,"right");
+  // speed + power
+  var rx=bx+bw+10, rw=VW-rx-pad;
+  panel(rx,pad,rw,62);
+  var kmh=Math.abs(car.vfwd()*3.6);
+  txt(kmh.toFixed(0),rx+62,pad+38,font(30,true),C.ink,"right");
+  txt("km/h",rx+66,pad+38,font(12),C.muted);
+  var gx=rx+110, gw=rw-122, pk=car.pElec/1000, pmax=v.pmax/1000, zero=gx+gw*0.3;
+  ctx.fillStyle="#e1ded6"; rrect(gx,pad+24,gw,12,6); ctx.fill();
+  if(pk>=0){ ctx.fillStyle=C.accent; ctx.fillRect(zero,pad+24,gw*0.7*Math.min(1,pk/(pmax*1.15)),12); }
+  else { var ww=gw*0.3*Math.min(1,-pk/(v.ichg*0.42)); ctx.fillStyle=C.good; ctx.fillRect(zero-ww,pad+24,ww,12); }
+  ctx.strokeStyle=C.ink; ctx.lineWidth=1.5; rrect(gx,pad+24,gw,12,6); ctx.stroke(); ctx.beginPath(); ctx.moveTo(zero,pad+20); ctx.lineTo(zero,pad+40); ctx.stroke();
+  txt("คืนพลังงาน",gx,pad+18,font(12,true),C.good);
+  txt((pk>=0?"+":"")+pk.toFixed(0)+" kW",gx+gw,pad+18,font(13,true),C.ink,"right");
+  var rpm=car.wm*60/6.2832;
+  txt((narrow?"":car.tm.toFixed(0)+" Nm · ")+rpm.toFixed(0)+" rpm · "+b.i.toFixed(0)+" A · "+DRIVES[game.st.drive].split(" ")[0],gx,pad+54,font(12.5),C.muted);
+  // tags
+  var tags=[];
+  if(b.cutoff) tags.push(["BMS ตัดไฟ: เซลล์ร้อนถึง 60 °C รอให้เย็นลง",C.bad]);
+  else if(b.derate<0.99) tags.push(["BMS ลดกำลังเหลือ "+(b.derate*100).toFixed(0)+"%: เซลล์ร้อน",C.warn]);
+  if(car.tcActive) tags.push([car.tm<0?"ABS ลดแรงเบรกมอเตอร์: ล้อเริ่มล็อก":"TC ลดแรงบิด: ล้อฟรี",C.blue]);
+  if(car.regenKw>1) tags.push(["เบรกคืนพลังงาน "+car.regenKw.toFixed(0)+" kW"+(car.fricKw>2?" · เบรกจานทิ้งเป็นความร้อน "+car.fricKw.toFixed(0)+" kW":""),C.good]);
+  else if(car.fricKw>2) tags.push(["เบรกจานทิ้งพลังงานเป็นความร้อน "+car.fricKw.toFixed(0)+" kW",C.warn]);
+  var brk=keys.ArrowLeft||keys.KeyA||pedals.brake;
+  if(b.soc>=0.95 && car.regenKw<1 && brk && car.vfwd()>1) tags.push(["แบตเกือบเต็ม BMS จำกัดการประจุกลับ เบรกจานทำงานแทน",C.warn]);
+  if(b.soc<0.12) tags.push(["แบตเตอรี่ใกล้หมด หาสถานีชาร์จ",C.bad]);
+  if(game.msgT>0) tags.push([game.msg,C.good]);
+  var ty=pad+70;
+  tags.forEach(function(t){ ctx.font=font(14,true); var w=ctx.measureText(t[0]).width+20; ctx.fillStyle=t[1]; rrect(pad,ty,w,26,7); ctx.fill(); txt(t[0],pad+10,ty+18,font(14,true),"#fff"); ty+=30; });
+  // small buttons
+  BTN.menu=[VW-pad-60,pad+70,60,30]; BTN.graph=[VW-pad-128,pad+70,60,30];
+  [["menu","เมนู"],["graph","กราฟ"]].forEach(function(q){ var r=BTN[q[0]]; ctx.fillStyle="rgba(255,255,255,0.86)"; rrect(r[0],r[1],r[2],r[3],8); ctx.fill(); txt(q[1],r[0]+r[2]/2,r[1]+20,font(14,true),C.ink,"center"); });
+  // graph
+  if(showGraph && game.hist.length>2){
+    var gw2=Math.min(330,VW*0.42), gh=110, gx2=VW-pad-gw2, gy=pad+108;
+    panel(gx2,gy,gw2,gh);
+    txt("kW",gx2+8,gy+16,font(12,true),C.accent); txt("°C",gx2+36,gy+16,font(12,true),C.warn); txt("15 วินาทีล่าสุด",gx2+gw2-8,gy+16,font(12),C.muted,"right");
+    var px0=gx2+8,pw=gw2-16,py0=gy+22,ph=gh-30,pmx=pmax*1.1,pmn=-v.ichg*0.45;
+    function PY(p){ return py0+ph-(p-pmn)/(pmx-pmn)*ph; } function TY(t){ return py0+ph-(t-25)/40*ph; }
+    ctx.fillStyle="#fff"; ctx.fillRect(px0,py0,pw,ph);
+    ctx.strokeStyle="#ccc"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(px0,PY(0)); ctx.lineTo(px0+pw,PY(0)); ctx.stroke();
+    ctx.strokeStyle=C.bad; ctx.beginPath(); ctx.moveTo(px0,TY(60)); ctx.lineTo(px0+pw,TY(60)); ctx.stroke();
+    [[0,C.accent,PY],[1,C.warn,TY]].forEach(function(sr){ ctx.strokeStyle=sr[1]; ctx.lineWidth=1.8; ctx.beginPath(); game.hist.forEach(function(hh,i){ var X=px0+pw*i/(FPS*15), Y=sr[2](hh[sr[0]]); if(i) ctx.lineTo(X,Y); else ctx.moveTo(X,Y); }); ctx.stroke(); });
+  }
+  // pedals (touch)
+  var touch=("ontouchstart" in window)||navigator.maxTouchPoints>0;
+  if(touch){
+    var pw2=118, ph2=Math.min(150,VH*0.34);
+    BTN.brake=[pad+6,VH-pad-ph2,pw2,ph2]; BTN.gas=[VW-pad-6-pw2,VH-pad-ph2,pw2,ph2];
+    [["brake","เบรก",C.bad,pedals.brake],["gas","คันเร่ง",C.good,pedals.gas]].forEach(function(q){
+      var r=BTN[q[0]]; ctx.globalAlpha=q[3]?0.85:0.55; ctx.fillStyle=q[2]; rrect(r[0],r[1],r[2],r[3],18); ctx.fill(); ctx.globalAlpha=1;
+      ctx.strokeStyle="#fff"; ctx.lineWidth=3; rrect(r[0]+8,r[1]+8,r[2]-16,r[3]-16,12); ctx.stroke();
+      txt(q[1],r[0]+r[2]/2,r[1]+r[3]/2+7,font(20,true),"#fff","center");
+    });
+  } else {
+    BTN.brake=BTN.gas=null;
+    txt("ลูกศรขวา/D เร่ง · ลูกศรซ้าย/A เบรกหรือถอย · R เริ่มใหม่ · Tab กราฟ · Esc เมนู",pad,VH-pad,font(13),"#fff");
+  }
+  ctx.save(); ctx.shadowColor="rgba(0,0,0,0.6)"; ctx.shadowBlur=3;
+  if(touch) txt("จัดทำโดย หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี",VW/2,VH-pad,font(12,true),"#fff","center");
+  else txt("จัดทำโดย หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี",VW-pad,VH-pad,font(13,true),"#fff","right");
+  ctx.restore();
+  if(H>W){ ctx.fillStyle="rgba(22,35,58,0.8)"; rrect(VW/2-150,VH*0.25,300,34,10); ctx.fill(); txt("หมุนมือถือเป็นแนวนอนจะเล่นง่ายกว่า",VW/2,VH*0.25+23,font(15,true),"#fff","center"); }
+  ctx.restore();
+}
+function frame(){
+  update();
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  if(game){ drawWorld(); if(state==="play") drawHud(); }
+  else { ctx.fillStyle="#96c3ea"; ctx.fillRect(0,0,W,H); }
+  requestAnimationFrame(frame);
+}
+
+// ================================================================ input
+window.addEventListener("keydown",function(e){
+  keys[e.code]=true;
+  if(state==="play"){
+    if(e.code==="KeyR") start();
+    if(e.code==="Escape") toMenu();
+    if(e.code==="Tab"){ showGraph=!showGraph; e.preventDefault(); }
+    if(e.code.indexOf("Arrow")===0) e.preventDefault();
+  } else if(state==="over" && (e.code==="KeyR"||e.code==="Enter"||e.code==="Space")) start();
+  else if(state==="over" && e.code==="Escape") toMenu();
+});
+window.addEventListener("keyup",function(e){ keys[e.code]=false; });
+window.addEventListener("blur",function(){ keys={}; touches={}; pedals.gas=pedals.brake=false; });
+function hit(r,x,y){ return r && x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3]; }
+function refreshPedals(){ pedals.gas=false; pedals.brake=false; for(var id in touches){ if(touches[id]==="gas") pedals.gas=true; if(touches[id]==="brake") pedals.brake=true; } }
+function pointerAt(e){ return [e.clientX/S, e.clientY/S]; }
+cv.addEventListener("pointerdown",function(e){
+  if(state!=="play") return;
+  var p=pointerAt(e);
+  if(hit(BTN.menu,p[0],p[1])){ toMenu(); return; }
+  if(hit(BTN.graph,p[0],p[1])){ showGraph=!showGraph; return; }
+  var which=hit(BTN.gas,p[0],p[1])?"gas":hit(BTN.brake,p[0],p[1])?"brake":(e.pointerType!=="mouse"?(p[0]>VW/2?"gas":"brake"):null);
+  if(which){ touches[e.pointerId]=which; try{ cv.setPointerCapture(e.pointerId); }catch(er){} refreshPedals(); }
+  e.preventDefault();
+});
+function lift(e){ delete touches[e.pointerId]; refreshPedals(); }
+cv.addEventListener("pointerup",lift); cv.addEventListener("pointercancel",lift); cv.addEventListener("lostpointercapture",lift);
+cv.addEventListener("contextmenu",function(e){ e.preventDefault(); });
+
+// ================================================================ menu
+function fmt(q){ var v=st[q.k]; if(q.k==="tc") return v?"เปิด":"ปิด"; if(q.k==="drive") return DRIVES[v]; return v+" "+q.u; }
+function buildMenu(){
+  var cars=document.getElementById("cars"); cars.innerHTML="";
+  VEH.forEach(function(v,i){
+    var b=document.createElement("button"); b.className="car"; b.setAttribute("aria-pressed",i===vi);
+    b.innerHTML="<b>"+v.name+"</b><span>"+v.tmax+" Nm · "+v.pmax/1000+" kW · "+v.mass+" kg · "+DRIVES[v.drive].split(" ")[0]+"</span><span>"+v.desc+" · สถิติ "+(best[v.name]||0)+" m</span>";
+    b.addEventListener("click",function(){ vi=i; st.drive=v.drive; buildMenu(); });
+    cars.appendChild(b);
+  });
+  var rows=document.getElementById("rows"); rows.innerHTML="";
+  SET.forEach(function(q){
+    var d=document.createElement("div"); d.className="row";
+    d.innerHTML='<span class="lab">'+q.l+'</span><span class="step"><button aria-label="ลด '+q.l+'">−</button><output>'+fmt(q)+'</output><button aria-label="เพิ่ม '+q.l+'">+</button></span><span class="help">'+q.h+'</span>';
+    var bs=d.querySelectorAll("button"), out=d.querySelector("output");
+    function chg(dir){ if(q.k==="tc"||q.k==="drive") st[q.k]=(st[q.k]+dir+q.hi+1)%(q.hi+1); else st[q.k]=clamp(st[q.k]+dir*q.st,q.lo,q.hi); out.textContent=fmt(q); }
+    bs[0].addEventListener("click",function(){ chg(-1); }); bs[1].addEventListener("click",function(){ chg(1); });
+    rows.appendChild(d);
+  });
+}
+document.getElementById("goBtn").addEventListener("click",function(){ start(); });
+document.getElementById("againBtn").addEventListener("click",function(){ start(); });
+document.getElementById("menuBtn").addEventListener("click",toMenu);
+buildMenu();
+// demo backdrop behind the menu
+(function(){ var v=VEH[vi], ter=new Terrain(7); game={v:v,st:Object.assign({},st),ter:ter,batt:new Battery(v,50),dist:0,coins:0,hist:[],camx:12,camy:1,msgT:0}; game.car=new Car(v,game.st,ter); game.car.x=12; game.car.y=ter.h(12)+1; ter.gen(200); })();
+requestAnimationFrame(frame);
+window.__evhc={start:start,get game(){return game;},get state(){return state;}};
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แบตเตอรี่ตะกั่วกรด ผลิตไฟฟ้าจากเคมีอย่างไร</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* layout idea: one phone screen. A single cell drawn as a cut-away jar with both plates, the electrolyte, moving ions and the outer circuit (lamp or charger); live numbers, mode buttons, then tabs (live reactions / principle / quiz). Navy and brick palette like the battery-pack media. */
+:root{
+  --paper:#F7F5F0; --surface:#ffffff; --ink:#16233A; --muted:#5B6472; --line:#D9D4C7; --soft:#EFEBE2;
+  --accent:#C85A17; --blue:#2F5D8A; --good:#2E7D4F; --bad:#B3261E; --warn:#B7791F;
+  --pb:#6E7781; --pbo2:#6B3A1F; --sulf:#F4F1EA; --acid:#CFE3EF; --elec:#E0A100; --hso4:#2F5D8A; --hplus:#D9482B; --water:#7CC4D8;
+  --font-display:"Kanit",system-ui,sans-serif; --font-body:"Sarabun",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.4;overflow:hidden}
+.app{height:100%;max-width:560px;margin:0 auto;padding:8px 12px 6px;display:flex;flex-direction:column;gap:6px}
+h1{font-family:var(--font-display);font-weight:600;font-size:18px;line-height:1.2;margin:0}
+h1 small{display:block;font-family:var(--font-body);font-weight:500;font-size:12px;color:var(--muted)}
+.stage{flex:1 1 0;min-height:170px;position:relative}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+.nums{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.num{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px 4px;text-align:center}
+.num small{display:block;font-size:11px;color:var(--muted)}
+.num b{font-family:var(--font-display);font-weight:500;font-size:15px;font-variant-numeric:tabular-nums}
+.row{flex:none;display:flex;align-items:center;gap:10px}
+.row label{font-weight:600;white-space:nowrap;font-size:14px}
+.row input{flex:1;min-width:0;accent-color:var(--accent);height:26px}
+.row output{font-variant-numeric:tabular-nums;font-weight:600;min-width:44px;text-align:right;font-size:14px}
+.btns{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.btns2{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+button{font:inherit;font-weight:500;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px;cursor:pointer;min-height:40px;line-height:1.2;font-size:13.5px}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btns2 button{min-height:32px;font-size:12.5px}
+.tabs{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-bottom:1px solid var(--line)}
+.tabs button{border:none;border-bottom:3px solid transparent;border-radius:0;background:none;min-height:32px;font-weight:600;color:var(--muted)}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);background:none}
+.panel{flex:0 0 clamp(104px,20%,220px);min-height:0;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:14px}
+.panel[hidden]{display:none}
+.rx{margin:0 0 6px}
+.rx b{font-family:var(--font-display);font-weight:500;color:var(--blue)}
+.eq{font-variant-numeric:tabular-nums;background:var(--soft);border-radius:6px;padding:3px 8px;margin:2px 0 4px;font-size:14px}
+.eq.on{background:#FFF3D6;outline:2px solid var(--warn)}
+.panel ol{margin:0;padding-left:20px}
+.panel li{margin-bottom:3px}
+.q p{font-weight:600;margin:0 0 6px}
+.opts{display:flex;flex-direction:column;gap:5px}
+.opts button{text-align:left;padding:5px 10px;min-height:36px}
+.opts button.right{border-color:var(--good);border-width:2px}
+.opts button.wrong{border-color:var(--bad);opacity:.7}
+.fbq{margin-top:5px;color:var(--muted);font-size:13.5px;min-height:1.3em}
+.qnav{display:flex;justify-content:space-between;align-items:center;margin-top:4px;color:var(--muted);font-size:13px}
+.qnav button{min-height:32px;padding:2px 12px}
+.msg{flex:none;font-size:13.5px;min-height:1.4em;color:var(--muted)}
+.msg b{color:var(--ink)}
+.credit{flex:none;margin:0;text-align:center;font-size:11.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="app">
+  <h1>แบตเตอรี่ตะกั่วกรด ผลิตไฟฟ้าจากเคมีอย่างไร<small>ภาพตัดของ 1 เซลล์ (2 V) · แบต 12 V มี 6 เซลล์ต่ออนุกรม</small></h1>
+  <div class="stage"><canvas id="cv" role="img" aria-label="ภาพตัดเซลล์แบตเตอรี่ตะกั่วกรด แผ่นตะกั่วขั้วลบ แผ่นตะกั่วไดออกไซด์ขั้วบวก กรดกำมะถัน ไอออนที่เคลื่อนที่ และวงจรภายนอก"></canvas></div>
+  <div class="nums">
+    <div class="num"><small>แรงดันเซลล์</small><b id="nV">0</b></div>
+    <div class="num"><small>แบต 6 เซลล์</small><b id="nB">0</b></div>
+    <div class="num"><small>ถ.พ. กรด</small><b id="nSG">0</b></div>
+    <div class="num"><small>ประจุ (SOC)</small><b id="nS">0</b></div>
+  </div>
+  <div class="btns" role="group" aria-label="ต่อวงจร">
+    <button id="mOpen" aria-pressed="true">เปิดวงจร</button>
+    <button id="mDis" aria-pressed="false">ต่อหลอดไฟ<br><small>คายประจุ</small></button>
+    <button id="mChg" aria-pressed="false">ต่อเครื่องชาร์จ<br><small>อัดประจุ</small></button>
+  </div>
+  <div class="row"><label for="soc">ปรับประจุเริ่มต้น</label><input id="soc" type="range" min="0" max="100" step="1" value="100"><output id="socOut">100%</output></div>
+  <div class="btns2">
+    <button id="tIon" aria-pressed="true">แสดงไอออน</button>
+    <button id="tCur" aria-pressed="false">แสดงทิศกระแส</button>
+    <button id="tPause" aria-pressed="false">หยุดภาพ</button>
+  </div>
+  <div class="msg" id="msg" aria-live="polite"></div>
+  <div class="tabs" role="tablist" aria-label="หัวข้อ">
+    <button role="tab" id="t0" aria-selected="true" aria-controls="p0">ปฏิกิริยา</button>
+    <button role="tab" id="t1" aria-selected="false" aria-controls="p1">หลักการ</button>
+    <button role="tab" id="t2" aria-selected="false" aria-controls="p2">ทดสอบ</button>
+  </div>
+  <section class="panel" id="p0" role="tabpanel" aria-labelledby="t0"></section>
+  <section class="panel" id="p1" role="tabpanel" aria-labelledby="t1" hidden>
+    <ol>
+      <li>เซลล์มีแผ่นขั้ว 2 ชนิดจุ่มในกรดกำมะถันเจือจาง (H₂SO₄): <b>ขั้วลบ</b>เป็นตะกั่วฟองน้ำ (Pb) สีเทา <b>ขั้วบวก</b>เป็นตะกั่วไดออกไซด์ (PbO₂) สีน้ำตาลเข้ม</li>
+      <li>สองแผ่นทำจากสารต่างชนิดกัน จึงอยากรับหรือให้อิเล็กตรอนไม่เท่ากัน เกิดความต่างศักย์ราว <b>2.1 V</b> แม้ยังไม่ต่อวงจร</li>
+      <li>เมื่อต่อหลอดไฟ ตะกั่วที่ขั้วลบปล่อยอิเล็กตรอน 2 ตัว อิเล็กตรอนวิ่งผ่าน<b>สายไฟภายนอก</b>ไปขั้วบวก ทำให้หลอดสว่าง ส่วน<b>ภายในเซลล์</b> ประจุเคลื่อนที่ด้วยไอออน H⁺ และ HSO₄⁻ ในกรด</li>
+      <li>ระหว่างคายประจุ ทั้งสองแผ่นกลายเป็น<b>ตะกั่วซัลเฟต (PbSO₄)</b> สีขาว ซัลเฟตถูกดึงออกจากกรดและเกิดน้ำแทน กรดจึงจางลง <b>ความถ่วงจำเพาะลดลง</b> จาก ~1.27 เหลือ ~1.10 ใช้ไฮโดรมิเตอร์วัดระดับประจุได้</li>
+      <li>เมื่ออัดประจุ เครื่องชาร์จดันอิเล็กตรอนกลับเข้าขั้วลบ ปฏิกิริยาย้อนกลับ PbSO₄ กลับเป็น Pb และ PbO₂ กรดเข้มขึ้น</li>
+      <li>ช่วงใกล้เต็ม กระแสส่วนเกินแยกน้ำเป็น<b>ไฮโดรเจน</b>ที่ขั้วลบ และ<b>ออกซิเจน</b>ที่ขั้วบวก (เดือดเป็นฟอง) ก๊าซผสมนี้ระเบิดได้ ต้องชาร์จในที่อากาศถ่ายเท ห้ามมีประกายไฟ</li>
+      <li>ถ้าปล่อยแบตไว้ในสภาพประจุต่ำนาน ผลึก PbSO₄ จะแข็งตัว (ซัลเฟชัน) ชาร์จกลับยาก ความจุลดลงถาวร</li>
+    </ol>
+  </section>
+  <section class="panel" id="p2" role="tabpanel" aria-labelledby="t2" hidden><div class="q" id="quiz"></div></section>
+  <p class="credit">จัดทำโดย หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี</p>
+</main>
+<script>
+(function(){
+"use strict";
+function $(id){ return document.getElementById(id); }
+function css(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function clamp(v,a,b){ return v<a?a:v>b?b:v; }
+var TAU=Math.PI*2;
+
+// ---------- cell model ----------
+var st={mode:"open", soc:1.0, ions:true, cur:false, pause:false, parts:[], elec:[], bubbles:[], t:0, I:0, V:2.11, warned:false};
+function sg(){ return 1.10+0.17*st.soc; }
+function ocvCell(){ return sg()+0.84; }
+var I_DIS=5, I_CHG=5, RATE=1/40;   // amps shown for a 12 V battery; soc change per second of animation
+function update(dt){
+  var I=0;
+  if(st.mode==="dis"){ if(st.soc>0.001){ I=-I_DIS*(st.soc<0.08?st.soc/0.08:1); st.soc=Math.max(0,st.soc-RATE*dt*(I/-I_DIS)); } }
+  if(st.mode==="chg"){ I=I_CHG*(st.soc>0.9?Math.max(0.35,1-(st.soc-0.9)*6.5):1); st.soc=Math.min(1,st.soc+RATE*dt*(st.soc>0.95?0.5:1)); }
+  st.I=I;
+  if(I<0) st.V=ocvCell()-(0.05+0.15*Math.pow(1-st.soc,3))*(-I/I_DIS) - (st.soc<0.1?(0.1-st.soc)*2.2:0);
+  else if(I>0) st.V=ocvCell()+0.12+(st.soc>0.85?(st.soc-0.85)*1.4:0);
+  else st.V=ocvCell();
+  st.V=clamp(st.V,1.6,2.5);
+}
+
+// ---------- drawing ----------
+var cv=$("cv"), c=cv.getContext("2d"), W=0,H=0,DPR=1, G={};
+function resize(){ DPR=Math.min(2,window.devicePixelRatio||1); W=cv.clientWidth; H=cv.clientHeight; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); geom(); }
+function geom(){
+  var jx0=W*0.04, jx1=W*0.96, jy0=Math.max(44,H*0.26), jy1=H-4;
+  var pw=Math.max(16,W*0.11), ph=(jy1-jy0)*0.58, py0=jy0+(jy1-jy0)*0.14;
+  G={jx0:jx0,jx1:jx1,jy0:jy0,jy1:jy1,liq:jy0+(jy1-jy0)*0.10,
+     nx:W*0.30-pw/2, px:W*0.70-pw/2, pw:pw, py0:py0, ph:ph, wy:Math.max(16,H*0.08)};
+  G.nTerm=G.nx+pw/2; G.pTerm=G.px+pw/2;
+  // outer wire path: negative terminal -> up -> right -> down -> positive terminal
+  G.path=[[G.nTerm,G.py0],[G.nTerm,G.wy],[G.pTerm,G.wy],[G.pTerm,G.py0]];
+  var L=0; G.seg=[]; for(var i=1;i<G.path.length;i++){ var d=Math.hypot(G.path[i][0]-G.path[i-1][0],G.path[i][1]-G.path[i-1][1]); G.seg.push(d); L+=d; } G.len=L;
+}
+function along(s){ s=((s%G.len)+G.len)%G.len; for(var i=0;i<G.seg.length;i++){ if(s<=G.seg[i]){ var a=G.path[i],b=G.path[i+1],k=s/G.seg[i]; return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]; } s-=G.seg[i]; } return G.path[G.path.length-1]; }
+window.addEventListener("resize",resize); if(window.ResizeObserver) new ResizeObserver(resize).observe(cv);
+
+function text(t,x,y,size,col,align,weight){ c.font=(weight||500)+" "+size+"px Sarabun, sans-serif"; c.fillStyle=col; c.textAlign=align||"center"; c.textBaseline="middle"; c.fillText(t,x,y); }
+function arrowHead(x,y,ang,col,sz){ c.fillStyle=col; c.beginPath(); c.moveTo(x+Math.cos(ang)*sz,y+Math.sin(ang)*sz); c.lineTo(x+Math.cos(ang+2.5)*sz,y+Math.sin(ang+2.5)*sz); c.lineTo(x+Math.cos(ang-2.5)*sz,y+Math.sin(ang-2.5)*sz); c.closePath(); c.fill(); }
+
+// particles: kind h (HSO4-), p (H+), w (H2O). each has target x and a life; they vanish into the plate or appear from it
+function spawn(dt){
+  if(!st.ions || st.I===0) return;
+  var rate=Math.abs(st.I)*1.6*dt, n=Math.floor(rate)+(Math.random()<rate%1?1:0);
+  var nFace=G.nx+G.pw, pFace=G.px, mid=(nFace+pFace)/2, y0=G.py0+8, y1=G.py0+G.ph-8;
+  function ry(){ return y0+Math.random()*(y1-y0); }
+  for(var k=0;k<n;k++){
+    var r=Math.random();
+    if(st.I<0){ // discharge: HSO4- from bulk to both plates, H+ from negative to positive, H2O born at positive
+      if(r<0.25) st.parts.push({k:"h",x:mid+(Math.random()-0.5)*20,y:ry(),tx:nFace,die:1});
+      else if(r<0.5) st.parts.push({k:"h",x:mid+(Math.random()-0.5)*20,y:ry(),tx:pFace,die:1});
+      else if(r<0.8) st.parts.push({k:"p",x:nFace,y:ry(),tx:pFace,die:1});
+      else st.parts.push({k:"w",x:pFace,y:ry(),tx:mid,die:0});
+    } else { // charge: HSO4- leaves both plates, H+ from positive to negative, H2O consumed at positive
+      if(r<0.25) st.parts.push({k:"h",x:nFace,y:ry(),tx:mid-10,die:0});
+      else if(r<0.5) st.parts.push({k:"h",x:pFace,y:ry(),tx:mid+10,die:0});
+      else if(r<0.8) st.parts.push({k:"p",x:pFace,y:ry(),tx:nFace,die:1});
+      else st.parts.push({k:"w",x:mid,y:ry(),tx:pFace,die:1});
+    }
+  }
+  if(st.parts.length>160) st.parts.splice(0,st.parts.length-160);
+}
+function moveParts(dt){
+  var sp=Math.max(30,W*0.16);
+  st.parts=st.parts.filter(function(p){
+    var dx=p.tx-p.x, step=sp*dt*(p.k==="p"?1.4:1);
+    p.y+=(Math.random()-0.5)*20*dt;
+    if(Math.abs(dx)<=step){ if(p.die) return false; p.x=p.tx; p.fade=(p.fade||1)-dt*1.5; return p.fade>0; }
+    p.x+=Math.sign(dx)*step; return true;
+  });
+  // electrons in the wire
+  if(st.I!==0){ var rate=Math.abs(st.I)*1.2*dt; if(Math.random()<rate||st.elec.length<14) st.elec.push({s:st.I<0?0:G.len}); }
+  var esp=Math.max(40,G.len*0.35)*dt*(st.I<0?1:-1);
+  st.elec=st.elec.filter(function(e){ if(st.I===0) return false; e.s+=esp; return e.s>=0&&e.s<=G.len; });
+  if(st.elec.length>40) st.elec.splice(0,st.elec.length-40);
+  // gas bubbles near full charge
+  if(st.mode==="chg" && st.soc>0.9){ var gr=(st.soc-0.9)*60*dt; if(Math.random()<gr){ var neg=Math.random()<0.67; st.bubbles.push({x:(neg?G.nx+G.pw+3:G.px-3)+(Math.random()-0.5)*4,y:G.py0+G.ph*Math.random(),r:1.5+Math.random()*2,neg:neg}); } }
+  st.bubbles=st.bubbles.filter(function(b){ b.y-=40*dt; b.x+=(Math.random()-0.5)*6*dt; return b.y>G.liq; });
+}
+function plate(x,y,w,h,base,label,sym){
+  c.fillStyle=base; c.fillRect(x,y,w,h);
+  // lead sulfate crust grows as charge drops
+  var a=1-st.soc;
+  if(a>0.02){
+    c.save(); c.beginPath(); c.rect(x,y,w,h); c.clip();
+    c.fillStyle="rgba(244,241,234,"+(0.15+0.75*a)+")";
+    var cols=Math.ceil(w/6), rows=Math.ceil(h/6);
+    for(var i=0;i<cols;i++) for(var j=0;j<rows;j++){ var hsh=((i*73+j*151)%97)/97; if(hsh<a*1.1) c.fillRect(x+i*6,y+j*6,5,5); }
+    c.restore();
+  }
+  c.strokeStyle=css("--ink"); c.lineWidth=1.2; c.strokeRect(x,y,w,h);
+  // terminal post
+  c.fillStyle="#3b3f46"; c.fillRect(x+w/2-4,y-(y-G.jy0)-12,8,(y-G.jy0)+12);
+}
+function draw(){
+  c.setTransform(DPR,0,0,DPR,0,0); c.clearRect(0,0,W,H);
+  var ink=css("--ink"), muted=css("--muted");
+  // jar and electrolyte (colour fades as the acid weakens)
+  c.fillStyle="#fff"; c.strokeStyle=ink; c.lineWidth=2;
+  c.beginPath(); c.roundRect? c.roundRect(G.jx0,G.jy0,G.jx1-G.jx0,G.jy1-G.jy0,10) : c.rect(G.jx0,G.jy0,G.jx1-G.jx0,G.jy1-G.jy0); c.fill(); c.stroke();
+  var strong=0.25+0.55*st.soc;
+  c.fillStyle="rgba(140,190,220,"+strong.toFixed(2)+")"; c.fillRect(G.jx0+2,G.liq,G.jx1-G.jx0-4,G.jy1-G.liq-2);
+  // separator
+  c.setLineDash([4,4]); c.strokeStyle=muted; c.lineWidth=1; c.beginPath(); c.moveTo(W/2,G.py0); c.lineTo(W/2,G.py0+G.ph); c.stroke(); c.setLineDash([]);
+  text("แผ่นกั้น",W/2,G.py0-7,10,muted);
+  // plates
+  plate(G.nx,G.py0,G.pw,G.ph,"#6E7781");
+  plate(G.px,G.py0,G.pw,G.ph,"#6B3A1F");
+  var lab=G.py0+G.ph+(G.jy1-G.py0-G.ph)*0.32;
+  text("ขั้วลบ (−)",G.nTerm,lab,12,ink,"center",600); text("กรดกำมะถัน "+(st.soc>0.6?"เข้มข้น":st.soc>0.3?"จางลง":"เกือบเป็นน้ำ")+" · ถ.พ. "+sg().toFixed(3),W/2,G.jy1-11,10.5,ink); text(st.soc>0.5?"Pb ตะกั่ว":"Pb → PbSO₄",G.nTerm,lab+13,11,muted);
+  text("ขั้วบวก (+)",G.pTerm,lab,12,ink,"center",600); text(st.soc>0.5?"PbO₂":"PbO₂ → PbSO₄",G.pTerm,lab+13,11,muted);
+  // ions
+  if(st.ions){
+    st.parts.forEach(function(p){
+      var col=p.k==="h"?"#2F5D8A":p.k==="p"?"#D9482B":"#5FB3CC", r=p.k==="h"?4.5:p.k==="p"?2.8:3.5;
+      c.globalAlpha=p.fade===undefined?1:clamp(p.fade,0,1); c.fillStyle=col; c.beginPath(); c.arc(p.x,p.y,r,0,TAU); c.fill(); c.globalAlpha=1;
+    });
+  }
+  st.bubbles.forEach(function(b){ c.strokeStyle="rgba(22,35,58,.55)"; c.lineWidth=1; c.beginPath(); c.arc(b.x,b.y,b.r,0,TAU); c.stroke(); });
+  if(st.bubbles.length>3){ text("H₂",G.nx+G.pw+12,G.liq+10,11,ink,"left",600); text("O₂",G.px-12,G.liq+10,11,ink,"right",600); }
+  // outer circuit
+  var wy=G.wy, mx=W/2;
+  c.strokeStyle=st.mode==="open"?muted:ink; c.lineWidth=2.5;
+  c.beginPath(); c.moveTo(G.nTerm,G.jy0-12); c.lineTo(G.nTerm,wy); c.lineTo(mx-34,wy); c.moveTo(mx+34,wy); c.lineTo(G.pTerm,wy); c.lineTo(G.pTerm,G.jy0-12); c.stroke();
+  if(st.mode==="open"){
+    c.beginPath(); c.moveTo(mx-34,wy); c.lineTo(mx-6,wy-14); c.stroke(); c.fillStyle=ink; c.beginPath(); c.arc(mx-34,wy,3,0,TAU); c.arc(mx+34,wy,3,0,TAU); c.fill();
+    c.beginPath(); c.moveTo(mx+6,wy); c.lineTo(mx+34,wy); c.stroke();
+    text("สวิตช์เปิด ไม่มีกระแส",mx,wy+16,11,muted);
+  } else if(st.mode==="dis"){
+    var glow=Math.abs(st.I)/I_DIS;
+    c.beginPath(); c.moveTo(mx-34,wy); c.lineTo(mx-14,wy); c.moveTo(mx+14,wy); c.lineTo(mx+34,wy); c.stroke();
+    if(glow>0.05){ var g=c.createRadialGradient(mx,wy,2,mx,wy,30); g.addColorStop(0,"rgba(255,210,80,"+(0.8*glow)+")"); g.addColorStop(1,"rgba(255,210,80,0)"); c.fillStyle=g; c.beginPath(); c.arc(mx,wy,30,0,TAU); c.fill(); }
+    c.fillStyle=glow>0.05?"#FFE08A":"#fff"; c.strokeStyle=ink; c.lineWidth=1.5; c.beginPath(); c.arc(mx,wy,13,0,TAU); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(mx-7,wy-7); c.lineTo(mx+7,wy+7); c.moveTo(mx+7,wy-7); c.lineTo(mx-7,wy+7); c.stroke();
+    text(glow>0.05?"หลอดไฟ":"แบตหมด หลอดดับ",mx+18,wy+18,11,ink,"left");
+  } else {
+    c.fillStyle="#E9E5DB"; c.strokeStyle=ink; c.lineWidth=1.5; c.fillRect(mx-34,wy-13,68,26); c.strokeRect(mx-34,wy-13,68,26);
+    text("เครื่องชาร์จ",mx,wy,11,ink,"center",600); text("−",mx-28,wy-20,13,ink); text("+",mx+28,wy-20,13,ink);
+  }
+  text("−",G.nTerm-12,G.jy0-8,15,ink,"center",600); text("+",G.pTerm+12,G.jy0-8,15,css("--bad"),"center",600);
+  // electrons
+  st.elec.forEach(function(e){ var p=along(e.s); c.fillStyle="#E0A100"; c.beginPath(); c.arc(p[0],p[1],3.2,0,TAU); c.fill(); });
+  if(st.I!==0){
+    var lp=along(G.len*0.18); text("e⁻ "+(st.I<0?"ออก ↑":"เข้า ↓"),G.nTerm-8,(G.wy+G.jy0)/2+4,10.5,"#9A6B00","right",600);
+    if(st.cur){ // conventional current: opposite to electrons
+      var a=st.I<0?Math.PI:0, y=wy+36; c.strokeStyle=css("--bad"); c.lineWidth=2; c.beginPath(); c.moveTo(mx-60,y); c.lineTo(mx+60,y); c.stroke(); arrowHead(st.I<0?mx-60:mx+60,y,a,css("--bad"),7);
+      text("กระแส I (ทิศตรงข้าม e⁻)",mx,y+11,10.5,css("--bad"));
+    }
+  }
+  // legend
+  if(st.ions){ var lx=G.jx0+8, ly=G.liq+12; [["#2F5D8A",4.5,"HSO₄⁻"],["#D9482B",2.8,"H⁺"],["#5FB3CC",3.5,"H₂O"],["#E0A100",3.2,"e⁻"]].forEach(function(l,i){ var y=ly+i*13; c.fillStyle=l[0]; c.beginPath(); c.arc(lx+4,y,l[1],0,TAU); c.fill(); text(l[2],lx+12,y,10.5,ink,"left"); }); }
+}
+
+// ---------- UI ----------
+function nums(){
+  $("nV").textContent=st.V.toFixed(2)+" V"; $("nB").textContent=(st.V*6).toFixed(1)+" V"; $("nSG").textContent=sg().toFixed(3); $("nS").textContent=Math.round(st.soc*100)+"%";
+  $("soc").value=Math.round(st.soc*100); $("socOut").textContent=Math.round(st.soc*100)+"%";
+}
+var MSG={open:"<b>เปิดวงจร</b> แผ่นสองชนิดในกรดให้แรงดันราว 2.1 V แต่ยังไม่มีอิเล็กตรอนไหล ปฏิกิริยาจึงหยุดนิ่ง",
+  dis:"<b>คายประจุ</b> ขั้วลบปล่อยอิเล็กตรอนผ่านหลอดไปขั้วบวก ทั้งสองแผ่นกลายเป็น PbSO₄ (ขาว) กรดจางลง",
+  chg:"<b>อัดประจุ</b> เครื่องชาร์จดันอิเล็กตรอนกลับ ปฏิกิริยาย้อนกลับ PbSO₄ กลับเป็น Pb และ PbO₂ กรดเข้มขึ้น"};
+function msg(){
+  var m=MSG[st.mode];
+  if(st.mode==="dis" && st.soc<0.02) m="<b>แบตหมด</b> แผ่นเกือบเป็น PbSO₄ ทั้งหมด แรงดันต่ำกว่า 1.75 V/เซลล์ (10.5 V) ควรชาร์จทันที ถ้าทิ้งไว้นานจะเกิดซัลเฟชัน";
+  if(st.mode==="chg" && st.soc>0.9) m="<b>ใกล้เต็ม เกิดฟองก๊าซ</b> กระแสส่วนเกินแยกน้ำเป็น H₂ (ขั้วลบ) และ O₂ (ขั้วบวก) ระเบิดได้ ต้องระบายอากาศ ห้ามมีประกายไฟ";
+  if($("msg").innerHTML!==m) $("msg").innerHTML=m;
+}
+var RX={
+  open:"",
+  dis:[["ขั้วลบ (ปล่อย e⁻)","Pb + HSO₄⁻ → PbSO₄ + H⁺ + 2e⁻"],["ขั้วบวก (รับ e⁻)","PbO₂ + HSO₄⁻ + 3H⁺ + 2e⁻ → PbSO₄ + 2H₂O"],["รวมทั้งเซลล์","Pb + PbO₂ + 2H₂SO₄ → 2PbSO₄ + 2H₂O"]],
+  chg:[["ขั้วลบ (รับ e⁻)","PbSO₄ + H⁺ + 2e⁻ → Pb + HSO₄⁻"],["ขั้วบวก (ปล่อย e⁻)","PbSO₄ + 2H₂O → PbO₂ + HSO₄⁻ + 3H⁺ + 2e⁻"],["รวมทั้งเซลล์","2PbSO₄ + 2H₂O → Pb + PbO₂ + 2H₂SO₄"]]
+};
+function rx(){
+  var m=st.mode, h;
+  if(m==="open"){ h='<p class="rx">ต่อหลอดไฟหรือเครื่องชาร์จเพื่อดูสมการที่กำลังเกิดขึ้น ข้อความที่กำลังเกิดจะมีกรอบสีเหลือง</p>'
+     +'<p class="rx"><b>คายประจุ</b> (จ่ายไฟ) →</p><div class="eq">Pb + PbO₂ + 2H₂SO₄ → 2PbSO₄ + 2H₂O</div><p class="rx"><b>อัดประจุ</b> (ชาร์จ) ←</p><div class="eq">2PbSO₄ + 2H₂O → Pb + PbO₂ + 2H₂SO₄</div>'; }
+  else { h='<p class="rx"><b>'+(m==="dis"?"กำลังคายประจุ":"กำลังอัดประจุ")+'</b> อิเล็กตรอน 2 ตัวต่อปฏิกิริยา 1 ครั้ง</p>'+RX[m].map(function(r){ return '<div class="rx" style="margin:0;font-size:12.5px;color:var(--muted)">'+r[0]+'</div><div class="eq on">'+r[1]+'</div>'; }).join("");
+    if(m==="chg") h+='<p class="rx" style="font-size:13px">ช่วงใกล้เต็ม: 2H₂O → 2H₂ + O₂ (ก๊าซ)</p>'; }
+  $("p0").innerHTML=h;
+}
+function setMode(m){ st.mode=m; ["open","dis","chg"].forEach(function(k){ $({open:"mOpen",dis:"mDis",chg:"mChg"}[k]).setAttribute("aria-pressed",k===m); }); st.elec=[]; rx(); msg(); }
+$("mOpen").onclick=function(){ setMode("open"); };
+$("mDis").onclick=function(){ setMode("dis"); };
+$("mChg").onclick=function(){ setMode("chg"); };
+$("soc").oninput=function(){ st.soc=this.value/100; $("socOut").textContent=this.value+"%"; update(0); nums(); };
+function tog(id,key){ $(id).onclick=function(){ st[key]=!st[key]; this.setAttribute("aria-pressed",st[key]); if(key==="ions") st.parts=[]; }; }
+tog("tIon","ions"); tog("tCur","cur"); tog("tPause","pause");
+// tabs
+["t0","t1","t2"].forEach(function(id,i){ $(id).onclick=function(){ ["t0","t1","t2"].forEach(function(o,j){ $(o).setAttribute("aria-selected",i===j); $("p"+j).hidden=i!==j; }); }; });
+
+// quiz
+var QZ=[
+  {q:"ขณะคายประจุ สารใดเกิดขึ้นบนแผ่นขั้วทั้งสอง",o:["ตะกั่ว (Pb)","ตะกั่วซัลเฟต (PbSO₄)","ตะกั่วไดออกไซด์ (PbO₂)"],a:1,e:"ทั้งขั้วลบและขั้วบวกกลายเป็น PbSO₄ จึงเห็นแผ่นเป็นสีขาวขึ้นเรื่อยๆ"},
+  {q:"ทำไมความถ่วงจำเพาะของกรดลดลงเมื่อคายประจุ",o:["น้ำระเหยออก","ซัลเฟตถูกดึงเข้าแผ่นขั้ว และเกิดน้ำเพิ่มขึ้น","กรดรั่วออกจากเซลล์"],a:1,e:"HSO₄⁻ ถูกใช้สร้าง PbSO₄ บนแผ่น และขั้วบวกสร้างน้ำ กรดจึงจางลง"},
+  {q:"ขณะคายประจุ อิเล็กตรอนในสายไฟภายนอกเคลื่อนที่อย่างไร",o:["จากขั้วลบ ผ่านหลอดไฟ ไปขั้วบวก","จากขั้วบวก ผ่านหลอดไฟ ไปขั้วลบ","วิ่งผ่านกรดระหว่างแผ่น"],a:0,e:"ตะกั่วที่ขั้วลบปล่อย e⁻ ออกทางสายไฟไปขั้วบวก ส่วนในกรด ประจุเคลื่อนที่ด้วยไอออน ไม่ใช่อิเล็กตรอน"},
+  {q:"แบตเตอรี่รถยนต์ 12 V มีกี่เซลล์",o:["4 เซลล์","6 เซลล์","12 เซลล์"],a:1,e:"เซลล์ละราว 2 V ต่ออนุกรม 6 เซลล์ ได้ราว 12.6 V เมื่อเต็ม"},
+  {q:"ทำไมต้องชาร์จในที่อากาศถ่ายเทและห้ามมีประกายไฟ",o:["เพราะกรดระเหยเป็นควันพิษ","ช่วงใกล้เต็มเกิดก๊าซไฮโดรเจนกับออกซิเจน ซึ่งระเบิดได้","เพราะเครื่องชาร์จร้อน"],a:1,e:"กระแสส่วนเกินแยกน้ำเป็น H₂ และ O₂ ผสมกันแล้วติดไฟระเบิดได้"}
+];
+var qi=0, score=0, done={};
+function quiz(){
+  var q=QZ[qi], box=$("quiz");
+  box.innerHTML='<p>'+(qi+1)+'/'+QZ.length+' '+q.q+'</p><div class="opts"></div><div class="fbq" id="fbq"></div><div class="qnav"><button id="qp">ก่อนหน้า</button><span>ตอบถูก '+score+'/'+QZ.length+'</span><button id="qn">ข้อถัดไป</button></div>';
+  var opts=box.querySelector(".opts");
+  q.o.forEach(function(o,i){ var b=document.createElement("button"); b.textContent=o; b.onclick=function(){
+    if(done[qi]!==undefined) return; done[qi]=i; if(i===q.a) score++;
+    Array.prototype.forEach.call(opts.children,function(x,j){ if(j===q.a) x.classList.add("right"); else if(j===i) x.classList.add("wrong"); });
+    $("fbq").textContent=(i===q.a?"ถูกต้อง · ":"ยังไม่ใช่ · ")+q.e; box.querySelector(".qnav span").textContent="ตอบถูก "+score+"/"+QZ.length; }; opts.appendChild(b); });
+  if(done[qi]!==undefined){ Array.prototype.forEach.call(opts.children,function(x,j){ if(j===q.a) x.classList.add("right"); else if(j===done[qi]) x.classList.add("wrong"); }); $("fbq").textContent=q.e; }
+  $("qp").onclick=function(){ qi=(qi+QZ.length-1)%QZ.length; quiz(); }; $("qn").onclick=function(){ qi=(qi+1)%QZ.length; quiz(); };
+}
+quiz();
+
+// ---------- loop ----------
+resize(); setMode("open"); update(0); nums();
+var last=performance.now();
+(function loop(now){
+  var dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(!st.pause){ update(dt); spawn(dt); moveParts(dt); nums(); msg(); }
+  draw();
+  requestAnimationFrame(loop);
+})(last);
+window.__la=st;
+})();
+</script>
+</body>
+</html>

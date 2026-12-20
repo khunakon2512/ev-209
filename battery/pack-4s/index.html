@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ประกอบแบตเตอรี่ LiFePO4 4S1P</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* layout idea: one phone screen. Stage stepper on top, a work area that changes per stage (cell table / bench drawing / test chart), a feedback line, credit at the bottom. Navy and brick palette like the LOTO media. */
+:root{
+  --paper:#F7F5F0; --surface:#ffffff; --ink:#16233A; --muted:#5B6472; --line:#D9D4C7; --soft:#EFEBE2;
+  --accent:#C85A17; --blue:#2F5D8A; --good:#2E7D4F; --bad:#B3261E; --warn:#B7791F; --cell:#2F7D6B; --nickel:#9aa3ad;
+  --font-display:"Kanit",system-ui,sans-serif; --font-body:"Sarabun",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.4;overflow:hidden}
+.app{height:100%;max-width:560px;margin:0 auto;padding:8px 12px 6px;display:flex;flex-direction:column;gap:6px}
+header{flex:none;display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+h1{font-family:var(--font-display);font-weight:600;font-size:17px;line-height:1.2;margin:0}
+h1 small{display:block;font-family:var(--font-body);font-weight:500;font-size:12px;color:var(--muted)}
+.score{font-size:13px;color:var(--muted);text-align:right;white-space:nowrap}
+.score b{font-family:var(--font-display);font-weight:500;font-size:16px;color:var(--ink)} .score b.err{color:var(--bad)}
+.stages{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.stg{border:1.5px solid var(--line);border-radius:8px;padding:3px 6px;font-size:12.5px;text-align:center;background:var(--surface);color:var(--muted)}
+.stg b{display:block;font-family:var(--font-display);font-weight:500;font-size:14px}
+.stg.on{border-color:var(--accent);color:var(--ink)} .stg.done{background:var(--good);border-color:var(--good);color:#fff}
+.fb{flex:none;min-height:52px;max-height:84px;overflow-y:auto;border-radius:10px;padding:5px 10px;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--blue);font-size:14px}
+.fb.ok{border-left-color:var(--good)} .fb.err{border-left-color:var(--bad);background:#FBEDEA}
+.work{flex:1 1 0;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+button{font:inherit;font-weight:500;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:5px 8px;cursor:pointer;min-height:38px;line-height:1.2}
+button:hover{border-color:var(--accent)} button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--accent);color:#fff;border-color:var(--accent);font-family:var(--font-display);font-weight:500}
+button.sel,button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+button.done{background:var(--soft);color:var(--muted)}
+button.shake{animation:sh .35s} @keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.lbl{margin:0;font-size:12.5px;color:var(--muted)}
+.cells{display:flex;flex-direction:column;gap:4px}
+.crow{display:grid;grid-template-columns:24px 26px minmax(0,1fr) 44px 54px 52px 50px;gap:3px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:3px 5px}
+.crow.picked{border-color:var(--accent);border-width:2px}
+.crow b{font-family:var(--font-display);font-weight:500}
+.crow .vis{font-size:11.5px;color:var(--muted);line-height:1.2}
+.crow .vis.badv{color:var(--bad);font-weight:600}
+.crow button{min-height:34px;font-size:12.5px;padding:2px 3px;font-variant-numeric:tabular-nums}
+.row2{display:flex;gap:6px;flex-wrap:wrap}
+.row2 button{flex:1}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;gap:5px}
+.panel h3{margin:0;font-family:var(--font-display);font-weight:500;font-size:14.5px;color:var(--blue)}
+.opts{display:flex;gap:5px;flex-wrap:wrap}
+.opts button{font-size:13px;min-height:34px}
+.note{font-size:12.5px;min-height:1em}
+.vbars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;text-align:center;font-variant-numeric:tabular-nums;font-size:13px}
+.vbars div{background:var(--soft);border-radius:6px;padding:3px}
+.vbars b{display:block;font-family:var(--font-display);font-weight:500;font-size:15px}
+svg.bench{width:100%;height:auto;display:block;touch-action:manipulation;user-select:none}
+.steps{display:flex;flex-direction:column;gap:3px;font-size:13px}
+.steps div{display:flex;gap:6px;align-items:center}
+.steps i{font-style:normal;width:18px;height:18px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:11px;flex:none}
+.steps .ok i{background:var(--good);border-color:var(--good);color:#fff}
+.steps .now{font-weight:600} .steps .now i{border-color:var(--accent)}
+.lcd{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:#F6E7C8;border-radius:8px;padding:4px 10px;font-variant-numeric:tabular-nums}
+.lcd span{font-size:12px;opacity:.85} .lcd b{font-family:var(--font-display);font-weight:500;font-size:22px}
+
+.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:5px 6px}
+.cbox canvas{width:100%;height:84px;display:block}
+.cgrid #tax{grid-column:1/-1}
+.cval{font-size:12px;line-height:1.3;font-variant-numeric:tabular-nums;padding-left:4px}
+.cval .num{font-family:var(--font-display);font-weight:500;font-size:14px}
+canvas#chart{width:100%;height:180px;display:block;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.credit{flex:none;margin:0;text-align:center;font-size:11.5px;color:var(--muted)}
+.sheet{position:fixed;inset:0;background:rgba(22,35,58,.55);display:flex;align-items:center;justify-content:center;padding:14px}
+.sheet[hidden]{display:none}
+.box{background:var(--paper);border-radius:14px;max-width:460px;width:100%;max-height:100%;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.box h2{font-family:var(--font-display);font-weight:600;font-size:20px;margin:0}
+.big{font-family:var(--font-display);font-size:40px;font-weight:600;line-height:1}
+.box ul{margin:0;padding-left:20px;font-size:14px}
+@media (prefers-reduced-motion: reduce){button.shake{animation:none}}
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <h1>ประกอบแบตเตอรี่ LiFePO4 4S1P<small>เซลล์ 32650 · BMS Daly 4S 40A มีบาลานซ์ · ใบงาน 2.1</small></h1>
+    <div class="score">ผิด <b id="errOut">0</b><br><button id="restart" style="min-height:28px;padding:1px 8px;font-size:12.5px">เริ่มใหม่</button></div>
+  </header>
+  <div class="stages" id="stages">
+    <div class="stg on" id="sg1"><b>1</b>คัดเซลล์</div>
+    <div class="stg" id="sg2"><b>2</b>ประกอบ</div>
+    <div class="stg" id="sg3"><b>3</b>ทดสอบ</div>
+  </div>
+  <div class="fb" id="fb" aria-live="polite"></div>
+  <section class="work" id="work"></section>
+  <p class="credit">จัดทำโดย หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี</p>
+</main>
+<div class="sheet" id="sheet" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="sumT"><h2 id="sumT">สรุปผล</h2><div id="sumB"></div><div class="row2"><button id="back">กลับไปทดลองต่อ</button><button class="pri" id="again">ประกอบใหม่อีกครั้ง</button></div></div></div>
+
+<script>
+(function(){
+"use strict";
+// ---------------- constants (ค่าตั้งต้น ปรับได้ตามอุปกรณ์จริง) ----------------
+var CAP=6.0, OV=3.75, UV=2.20, NOM=3.2, CHG=14.6, BAL_I=0.03, BAL_ON=3.45; // Daly LiFePO4 4S 40A common port with balance
+// ตาราง SOC กับแรงดันขณะพัก จากใบงาน 2.1 (เติมช่วงบนสุดให้แรงดันพุ่งตอนเต็ม)
+var OCV=[[0,2.50],[0.10,3.00],[0.20,3.20],[0.30,3.22],[0.40,3.25],[0.50,3.26],[0.60,3.27],[0.70,3.30],[0.80,3.32],[0.90,3.35],[0.97,3.38],[1.00,3.40],[1.02,3.62],[1.04,3.80]];
+function ocv(s){ if(s<=0) return 2.5-(0-s)*20; for(var i=1;i<OCV.length;i++){ if(s<=OCV[i][0]){ var a=OCV[i-1],b=OCV[i]; return a[1]+(b[1]-a[1])*(s-a[0])/(b[0]-a[0]); } } return 3.8; }
+function $(id){ return document.getElementById(id); }
+function clamp(v,a,b){ return v<a?a:v>b?b:v; }
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+
+var G;
+function say(kind,html){ var f=$("fb"); f.className="fb"+(kind==="ok"?" ok":kind==="err"?" err":""); f.innerHTML=html; f.scrollTop=0; }
+function mistake(t){ G.errors++; if(G.mistakes.indexOf(t)<0) G.mistakes.push(t); var e=$("errOut"); e.textContent=G.errors; e.className="err"; }
+function shake(b){ if(!b) return; b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); }
+function stage(n){ G.stage=n; for(var i=1;i<=3;i++){ $("sg"+i).className="stg"+(i<n?" done":i===n?" on":""); } }
+
+// ---------------- stage 1: cells ----------------
+function makeCells(){
+  var kinds=shuffle(["good","good","good","good","good","highIR","swollen","lowV"]);
+  return kinds.map(function(k,i){
+    var ir=+(9+Math.random()*2.2).toFixed(1), v=+(3.24+Math.random()*0.08).toFixed(3), cap=+(5.95+Math.random()*0.15).toFixed(2), vis="ปกติ ฉลากสมบูรณ์ ไม่บุบ";
+    if(k==="highIR"){ ir=+(24+Math.random()*6).toFixed(1); cap=5.1; }
+    if(k==="swollen"){ vis="ตัวบวม ปลายขั้วนูน"; }
+    if(k==="lowV"){ v=+(1.9+Math.random()*0.3).toFixed(3); cap=5.5; }
+    return {id:"ก้อน "+"ABCDEFGH"[i], kind:k, ir:ir, v:v, cap:cap, vis:vis, seen:{}, picked:false};
+  });
+}
+function renderStage1(){
+  stage(1);
+  var w=$("work");
+  w.innerHTML='<p class="lbl">ข้อ 4.1 ตรวจภายนอก วัดแรงดันด้วยมัลติมิเตอร์ และวัดความต้านทานภายในด้วย YR1035 แล้วเลือก 4 ก้อนที่ดีและค่า IR ใกล้กันที่สุด</p><div class="cells" id="cells"></div><div class="row2"><button class="pri" id="pick4" disabled>ใช้ 4 ก้อนที่เลือก (0/4)</button></div>';
+  var box=$("cells");
+  G.cells.forEach(function(c,i){
+    var r=document.createElement("div"); r.className="crow"+(c.picked?" picked":""); r.id="row-"+i;
+    r.innerHTML='<svg viewBox="0 0 34 40" width="24" height="30" aria-hidden="true"><rect x="9" y="'+(c.kind==="swollen"&&c.seen.vis?3:5)+'" width="'+(c.kind==="swollen"&&c.seen.vis?16:14)+'" height="32" rx="'+(c.kind==="swollen"&&c.seen.vis?7:3)+'" fill="#2F7D6B"/><rect x="13" y="2" width="6" height="4" fill="#9aa3ad"/><text x="16" y="25" font-size="8" fill="#fff" text-anchor="middle">+</text></svg>'
+      +'<b>'+"ABCDEFGH"[i]+'</b><span class="vis'+(c.seen.vis&&c.kind==="swollen"?" badv":"")+'">'+(c.seen.vis?c.vis:"ยังไม่ตรวจ")+'</span>';
+    var bv=document.createElement("button"); bv.textContent=c.seen.vis?"ตรวจแล้ว":"ตรวจ"; if(c.seen.vis) bv.className="done";
+    var bV=document.createElement("button"); bV.textContent=c.seen.v?c.v.toFixed(3)+" V":"วัด V";
+    var bI=document.createElement("button"); bI.textContent=c.seen.ir?c.ir.toFixed(1)+" mΩ":"วัด IR";
+    var bp=document.createElement("button"); bp.textContent=c.picked?"เลือกแล้ว":"เลือก"; bp.setAttribute("aria-pressed",c.picked);
+    bv.onclick=function(){ c.seen.vis=1; say(c.kind==="swollen"?"err":"info", c.kind==="swollen"?"<b>"+c.id+" ตัวบวม</b> แก๊สสะสมในเซลล์ ห้ามใช้ ห้ามชาร์จ แยกเก็บรอส่งกำจัด":"<b>"+c.id+"</b> สภาพภายนอกปกติ"); renderStage1(); };
+    bV.onclick=function(){ c.seen.v=1; say(c.v<2.5?"err":"info", c.v<2.5?"<b>"+c.id+" แรงดัน "+c.v.toFixed(3)+" V ต่ำกว่า 2.5 V</b> เซลล์ถูกคายประจุลึกเกิน ภายในอาจเสียหาย ไม่ควรนำมาประกอบ":"<b>"+c.id+"</b> แรงดันพัก "+c.v.toFixed(3)+" V อยู่ในช่วงปกติ (ตามตารางใบงานราว SOC 30–70%)"); renderStage1(); };
+    bI.onclick=function(){ c.seen.ir=1; say(c.ir>18?"err":"info", c.ir>18?"<b>"+c.id+" IR "+c.ir.toFixed(1)+" mΩ สูงผิดปกติ</b> เซลล์เสื่อม ร้อนง่ายและจ่ายกระแสได้น้อย":"<b>"+c.id+"</b> IR "+c.ir.toFixed(1)+" mΩ"); renderStage1(); };
+    bp.onclick=function(){
+      if(!c.picked && G.cells.filter(function(x){return x.picked;}).length>=4){ shake(bp); say("info","เลือกได้ 4 ก้อน กดเลือกซ้ำเพื่อยกเลิกก่อน"); return; }
+      if(!c.picked && !(c.seen.vis&&c.seen.v&&c.seen.ir)){ shake(bp); say("info","<b>ยังตรวจ "+c.id+" ไม่ครบ</b> ใบงานให้ตรวจภายนอก วัดแรงดัน และวัด IR ทุกก้อนก่อนเลือก"); return; }
+      if(!c.picked && c.kind!=="good"){
+        shake(bp); mistake("เลือกเซลล์ที่ไม่ผ่าน ("+c.id+")");
+        say("err","<b>"+c.id+" ไม่ผ่านการคัด</b> "+(c.kind==="swollen"?"ตัวบวม":c.kind==="lowV"?"แรงดันต่ำกว่า 2.5 V":"IR สูงกว่าก้อนอื่นมาก")+" ห้ามนำมาประกอบ"); return;
+      }
+      c.picked=!c.picked; renderStage1();
+    };
+    r.appendChild(bv); r.appendChild(bV); r.appendChild(bI); r.appendChild(bp); box.appendChild(r);
+  });
+  var n=G.cells.filter(function(x){return x.picked;}).length, b4=$("pick4");
+  b4.textContent="ใช้ 4 ก้อนที่เลือก ("+n+"/4)"; b4.disabled=n!==4;
+  b4.onclick=function(){
+    G.pack=G.cells.filter(function(x){return x.picked;});
+    var irs=G.pack.map(function(c){return c.ir;}); G.irSpread=Math.max.apply(null,irs)-Math.min.apply(null,irs);
+    renderBalance();
+  };
+}
+// ---- parallel top-balance bench: students build it, wire the supply and set V / I themselves ----
+var PB_STEPS=[
+  {k:"par",t:"วางเซลล์และบัสบาร์ ต่อขนาน 4 ก้อน"},
+  {k:"psu",t:"ตั้งแรงดันและจำกัดกระแส (Output ปิด)"},
+  {k:"lead",t:"ต่อสายเครื่องจ่ายไฟ แดง + ดำ −"},
+  {k:"run",t:"เลือกเวลาพัก แล้วเปิด Output"}
+];
+function pbStep(){ for(var i=0;i<PB_STEPS.length;i++){ if(!G.pb.done[PB_STEPS[i].k]) return PB_STEPS[i].k; } return null; }
+function socFromV(v){ for(var i=1;i<OCV.length;i++){ if(v<=OCV[i][1]) { var a=OCV[i-1],b=OCV[i]; return a[0]+(b[0]-a[0])*(v-a[1])/(b[1]-a[1]); } } return 1; }
+function pbSolve(){ // terminals 0..7 like stage 2; busbars link same side only
+  var p=G.pb, par=[0,1,2,3,4,5,6,7]; function f(x){ while(par[x]!==x){ par[x]=par[par[x]]; x=par[x]; } return x; }
+  Object.keys(p.bus).forEach(function(k){ if(!p.bus[k]) return; var sd=k[0]==="L"?0:1, i=+k[1]; par[f(2*i+sd)]=f(2*(i+1)+sd); });
+  var plus=[0,1,2,3].map(function(i){ return 2*i+(p.orient[i]>0?1:0); }), minus=[0,1,2,3].map(function(i){ return 2*i+(p.orient[i]>0?0:1); });
+  var short=plus.some(function(a){ return minus.some(function(b){ return f(a)===f(b); }); });
+  var allPar=!short && plus.every(function(a){ return f(a)===f(plus[0]); }) && minus.every(function(b){ return f(b)===f(minus[0]); });
+  return {f:f, plus:plus, minus:minus, short:short, allPar:allPar, isPlus:function(t){ return plus.some(function(a){ return f(a)===f(t); }); }};
+}
+function renderBalance(){
+  G.pb={done:{}, orient:[1,1,1,1], bus:{}, red:null, black:null, sel:null, V:14.60, I:10.0, rest:null, on:false};
+  G.pbV=G.pack.map(function(c){ return c.v; });
+  drawPB();
+  say("info","<b>เลือกครบ 4 ก้อนแล้ว</b> IR ต่างกันมากสุด "+G.irSpread.toFixed(1)+" mΩ ต่อไปต่อขนานแล้วชาร์จให้แรงดันเท่ากัน (top balance) ทำตามลำดับในรายการ");
+}
+function drawPB(){
+  var p=G.pb, cur=pbStep(), w=$("work");
+  var steps='<div class="steps">'+PB_STEPS.map(function(q,i){ var cls=p.done[q.k]?"ok":q.k===cur?"now":""; return '<div class="'+cls+'"><i>'+(p.done[q.k]?"✓":(i+1))+'</i>'+q.t+'</div>'; }).join("")+'</div>';
+  w.innerHTML='<p class="lbl">ข้อ 4.1 (5) ต่อ 4 เซลล์แบบขนาน ชาร์จด้วยเครื่องจ่ายไฟให้แรงดันต่างกันไม่เกิน 0.010 V ก่อนประกอบ</p>'
+   +'<div class="panel"><svg class="bench" id="pbsvg" viewBox="0 0 360 236" role="img" aria-label="ต่อเซลล์ขนานกับเครื่องจ่ายไฟ"></svg><div class="vbars" id="vb"></div><div class="note" id="vdiff"></div></div><div id="pbctl"></div>'+steps
+   +'<div class="row2"><button id="skipBal">ข้ามขั้นนี้</button></div>';
+  drawPBsvg(); pbBars(G.pbV); drawPBctl();
+  $("skipBal").onclick=skipBalance;
+}
+function pbBars(v){ $("vb").innerHTML=G.pack.map(function(c,i){ return '<div>'+c.id+'<b>'+v[i].toFixed(3)+'</b>V</div>'; }).join(""); var d=Math.max.apply(null,v)-Math.min.apply(null,v); $("vdiff").innerHTML="ต่างกันมากสุด <b>"+d.toFixed(3)+" V</b>"+(d<=0.0105?' <span style="color:#2E7D4F">ผ่านเกณฑ์ ≤ 0.010 V</span>':''); return d; }
+function drawPBsvg(){
+  var p=G.pb, sol=pbSolve(), svg=$("pbsvg"), h="", x0=42,x1=168,rowY=[188,140,92,44],ch=32;
+  function ty(t){ return rowY[t>>1]+ch/2; } function tx(t){ return t%2?x1+4:x0-4; }
+  // power supply
+  var PX=232,PY=60;
+  h+='<rect x="'+PX+'" y="'+PY+'" width="120" height="112" rx="8" fill="#E9E5DB" stroke="#16233A" stroke-width="2"/><text x="'+(PX+60)+'" y="'+(PY+14)+'" font-size="9" fill="#16233A" text-anchor="middle" font-family="Kanit">เครื่องจ่ายไฟ DC 30 V 10 A</text>'
+   +'<rect x="'+(PX+8)+'" y="'+(PY+20)+'" width="104" height="44" rx="4" fill="#16233A"/>'
+   +'<text id="psuV" x="'+(PX+104)+'" y="'+(PY+38)+'" font-size="15" fill="#F6E7C8" text-anchor="end" font-family="Kanit">'+p.V.toFixed(2)+' V</text>'
+   +'<text id="psuI" x="'+(PX+104)+'" y="'+(PY+58)+'" font-size="15" fill="#9EE6B8" text-anchor="end" font-family="Kanit">'+p.I.toFixed(1)+' A</text>'
+   +'<text id="psuM" x="'+(PX+14)+'" y="'+(PY+38)+'" font-size="8" fill="#F6E7C8" font-family="Sarabun">'+(p.on?"CC":"OFF")+'</text>'
+   +'<circle cx="'+(PX+30)+'" cy="'+(PY+90)+'" r="9" fill="#B3261E" stroke="#16233A"/><text x="'+(PX+30)+'" y="'+(PY+93)+'" font-size="9" fill="#fff" text-anchor="middle" font-family="Kanit">+</text>'
+   +'<circle cx="'+(PX+62)+'" cy="'+(PY+90)+'" r="9" fill="#16233A" stroke="#16233A"/><text x="'+(PX+62)+'" y="'+(PY+93)+'" font-size="9" fill="#fff" text-anchor="middle" font-family="Kanit">−</text>'
+   +'<rect x="'+(PX+80)+'" y="'+(PY+82)+'" width="32" height="16" rx="4" fill="'+(p.on?"#2E7D4F":"#5B6472")+'"/><text x="'+(PX+96)+'" y="'+(PY+93)+'" font-size="8" fill="#fff" text-anchor="middle" font-family="Kanit">'+(p.on?"ON":"OFF")+'</text>';
+  // leads
+  if(p.red!=null) h+='<path d="M'+(PX+30)+' '+(PY+99)+' V226 H'+(p.red%2?tx(p.red)+20:16)+' V'+ty(p.red)+' H'+tx(p.red)+'" fill="none" stroke="#B3261E" stroke-width="3" pointer-events="none"/>';
+  if(p.black!=null) h+='<path d="M'+(PX+62)+' '+(PY+99)+' V232 H'+(p.black%2?tx(p.black)+24:10)+' V'+ty(p.black)+' H'+tx(p.black)+'" fill="none" stroke="#16233A" stroke-width="3" pointer-events="none"/>';
+  // busbar slots
+  [0,1,2].forEach(function(i){ ["L","R"].forEach(function(side){
+    var k=side+i, on=!!p.bus[k], x=side==="L"?x0-16:x1+4;
+    h+='<rect data-pbus="'+k+'" x="'+(x-6)+'" y="'+(rowY[i+1]+ch/2-2)+'" width="24" height="'+(rowY[i]-rowY[i+1]+4)+'" rx="4" fill="'+(on?"#9aa3ad":"rgba(200,90,23,.07)")+'" stroke="'+(on?"#5B6472":"#C85A17")+'" stroke-dasharray="'+(on?"":"4 3")+'" style="cursor:pointer"/>';
+  }); });
+  for(var i=0;i<4;i++){ var y=rowY[i], plusR=p.orient[i]>0;
+    h+='<g data-pcell="'+i+'" style="cursor:pointer"><rect x="'+x0+'" y="'+y+'" width="'+(x1-x0)+'" height="'+ch+'" rx="8" fill="#2F7D6B"/>'
+     +'<text x="'+((x0+x1)/2)+'" y="'+(y+21)+'" fill="#fff" font-size="12" text-anchor="middle" font-family="Kanit">'+G.pack[i].id+'</text>'
+     +'<text x="'+(plusR?x1-12:x0+12)+'" y="'+(y+22)+'" fill="#fff" font-size="16" text-anchor="middle" font-family="Kanit">+</text>'
+     +'<text x="'+(plusR?x0+12:x1-12)+'" y="'+(y+22)+'" fill="#fff" font-size="16" text-anchor="middle" font-family="Kanit">−</text></g>';
+    [0,1].forEach(function(sd){ var t=2*i+sd; h+='<circle data-pterm="'+t+'" cx="'+tx(t)+'" cy="'+ty(t)+'" r="9" fill="#EFEBE2" stroke="#16233A" stroke-width="1.5" style="cursor:pointer"/>'; });
+  }
+  if(p.sparked) h+='<text x="105" y="20" font-size="14" fill="#B3261E" text-anchor="middle" font-family="Kanit">⚡ ลัดวงจร</text>';
+  svg.innerHTML=h;
+  Array.prototype.forEach.call(svg.querySelectorAll("[data-pcell]"),function(g){ g.addEventListener("click",function(){ pbCell(+g.getAttribute("data-pcell")); }); });
+  Array.prototype.forEach.call(svg.querySelectorAll("[data-pbus]"),function(r){ r.addEventListener("click",function(){ pbBus(r.getAttribute("data-pbus")); }); });
+  Array.prototype.forEach.call(svg.querySelectorAll("[data-pterm]"),function(c){ c.addEventListener("click",function(){ pbTerm(+c.getAttribute("data-pterm")); }); });
+}
+function pbCell(i){ if(pbStep()!=="par"){ say("info","ต่อวงจรเสร็จแล้ว ถ้าจะแก้ต้องเริ่มขั้นนี้ใหม่"); return; } G.pb.orient[i]*=-1; G.pb.sparked=false; drawPBsvg(); }
+function pbBus(k){ if(pbStep()!=="par"){ say("info","ต่อวงจรเสร็จแล้ว"); return; } G.pb.bus[k]=!G.pb.bus[k]; G.pb.sparked=false; drawPBsvg(); }
+function pbTerm(t){
+  var p=G.pb, st=pbStep();
+  if(st!=="lead"){ say("info", st==="par"?"ขั้นนี้ <b>แตะตัวเซลล์</b> เพื่อกลับทิศ และ <b>แตะกรอบเส้นประ</b> เพื่อวางบัสบาร์":"ขั้นนี้ยังไม่ต่อสาย ตั้งค่าที่เครื่องจ่ายไฟก่อน"); return; }
+  if(!p.sel){ say("info","เลือกสายแดงหรือสายดำก่อน แล้วแตะขั้ว"); return; }
+  p[p.sel]=t; p.sel=null; drawPB();
+}
+function drawPBctl(){
+  var p=G.pb, st=pbStep(), c=$("pbctl"); c.innerHTML="";
+  if(st==="par"){
+    var hp=document.createElement("div"); hp.className="panel"; hp.innerHTML='<h3>ต่อขนาน</h3><div class="lbl" style="color:var(--ink)">① <b>แตะตัวเซลล์</b> เพื่อกลับทิศ ต่อขนานต้องให้ขั้ว + อยู่ฝั่งเดียวกันทุกก้อน<br>② <b>แตะกรอบเส้นประสีส้ม</b> วางบัสบาร์ ฝั่งละ 3 ชิ้น ต่อ + รวมกัน และ − รวมกัน</div>'; c.appendChild(hp);
+    var b=document.createElement("button"); b.className="pri"; b.style.width="100%"; b.textContent="ขันน็อตยึดบัสบาร์";
+    b.onclick=function(){ var sol=pbSolve();
+      if(sol.short){ shake(b); p.sparked=true; mistake("ต่อขนานกลับขั้วจนลัดวงจร"); say("err","<b>⚡ ลัดวงจร มีประกายไฟ</b> บัสบาร์ต่อขั้ว + ของก้อนหนึ่งเข้ากับขั้ว − ของอีกก้อน ต่อขนานต้องวางเซลล์ทิศเดียวกันทุกก้อน ถอดบัสบาร์แล้ววางใหม่"); p.bus={}; drawPBsvg(); return; }
+      if(!sol.allPar){ shake(b); say("info","<b>ยังต่อขนานไม่ครบ 4 ก้อน</b> ต้องมีบัสบาร์ฝั่งละ 3 ชิ้น ให้ขั้ว + ทุกก้อนต่อถึงกัน และขั้ว − ทุกก้อนต่อถึงกัน"); return; }
+      // cells with different voltage equalise once paralleled
+      var d=Math.max.apply(null,G.pbV)-Math.min.apply(null,G.pbV), avg=G.pbV.reduce(function(a,b){return a+b;},0)/4;
+      p.done.par=1; G.pbV=G.pbV.map(function(){ return avg; });
+      say("ok","<b>ต่อขนานแล้ว</b> เซลล์ที่แรงดันต่างกัน "+d.toFixed(3)+" V จะจ่ายกระแสถึงกันจนแรงดันเท่ากัน ความต่างนี้ยังน้อย จึงปลอดภัย (ถ้าต่างกันมาก กระแสไหลถึงกันจะสูง ควรชาร์จแยกให้ใกล้กันก่อน)"); drawPB(); };
+    c.appendChild(b); return;
+  }
+  if(st==="psu"){
+    var pp=document.createElement("div"); pp.className="panel";
+    pp.innerHTML='<h3>ตั้งค่าเครื่องจ่ายไฟ (Output ยังปิด)</h3>'
+      +'<div class="lbl">แรงดัน (CV): <b id="vval" style="color:var(--ink);font-size:15px">'+p.V.toFixed(2)+' V</b></div><div class="opts" id="vset"></div><div class="lbl">จำกัดกระแส (CC): <b id="ival" style="color:var(--ink);font-size:15px">'+p.I.toFixed(1)+' A</b></div><div class="opts" id="iset"></div><div class="note" id="psuN"></div>';
+    c.appendChild(pp);
+    function stepper(box,list,get,set){ list.forEach(function(d){ var b=document.createElement("button"); b.textContent=(d>0?"+":"−")+Math.abs(d); b.style.flex="1"; b.style.minWidth="0"; b.onclick=function(){ set(get()+d); drawPBsvg(); $("vval").textContent=p.V.toFixed(2)+" V"; $("ival").textContent=p.I.toFixed(1)+" A"; }; $(box).appendChild(b); }); }
+    stepper("vset",[-1,-0.1,-0.01,0.01,0.1,1],function(){return p.V;},function(v){ p.V=Math.round(clamp(v,0,30)*100)/100; });
+    stepper("iset",[-1,-0.1,0.1,1],function(){return p.I;},function(v){ p.I=Math.round(clamp(v,0,10)*10)/10; });
+    var ok=document.createElement("button"); ok.className="pri"; ok.style.width="100%"; ok.textContent="ยืนยันค่าที่ตั้ง";
+    ok.onclick=function(){
+      if(p.V>3.655){ shake(ok); mistake("ตั้งแรงดันชาร์จเซลล์ขนานที่ "+p.V.toFixed(2)+" V"); say("err","<b>"+p.V.toFixed(2)+" V สูงเกินไป</b> เซลล์ต่อขนานรับแรงดันเท่ากับเซลล์เดียว LiFePO4 ชาร์จเต็มที่ 3.65 V ถ้าเกินจะชาร์จเกิน ร้อนและเสื่อม"+(p.V>14?" (ค่า 14.6 V ค้างจากการชาร์จแพ็ก 4S ต้องปรับลงก่อนทุกครั้ง)":"")); return; }
+      if(p.V<3.6){ shake(ok); say("info","<b>"+p.V.toFixed(2)+" V ต่ำไป</b> เซลล์จะไม่เต็ม top balance ต้องชาร์จถึง 3.65 V"); return; }
+      if(p.I<0.5){ shake(ok); say("info","<b>กระแส "+p.I.toFixed(1)+" A น้อยเกินไป</b> ชาร์จ 4 ก้อน (24 Ah) จะใช้เวลาหลายวัน ตั้งอย่างน้อย 0.5 A"); return; }
+      var need=G.pack.reduce(function(a,c,i){ return a+(1-socFromV(G.pbV[i]))*c.cap; },0), hrs=need/p.I+0.7;
+      p.hrs=hrs; p.done.psu=1;
+      say("ok","<b>ตั้ง "+p.V.toFixed(2)+" V / "+p.I.toFixed(1)+" A แล้ว</b> กระแสเฉลี่ยก้อนละ "+(p.I/4).toFixed(2)+" A ("+(p.I/4/CAP).toFixed(2)+"C) ต้องเติมราว "+need.toFixed(1)+" Ah ใช้เวลาประมาณ "+hrs.toFixed(1)+" ชั่วโมง ต่อไปต่อสาย (ตั้งค่าก่อนต่อสายเสมอ)"); drawPB(); };
+    c.appendChild(ok); return;
+  }
+  if(st==="lead"){
+    var pl=document.createElement("div"); pl.className="panel"; pl.innerHTML='<h3>ต่อสายจากเครื่องจ่ายไฟ</h3><div class="lbl">เลือกสาย แล้วแตะขั้วเซลล์ที่จะหนีบ</div><div class="opts" id="lsel"></div>'; c.appendChild(pl);
+    [["red","สายแดง (+)"],["black","สายดำ (−)"]].forEach(function(o){ var b=document.createElement("button"); b.textContent=o[1]+(p[o[0]]!=null?" ✓":""); b.setAttribute("aria-pressed",p.sel===o[0]); b.onclick=function(){ p.sel=o[0]; drawPBctl(); say("info","แตะขั้วที่จะหนีบ"+o[1]); }; $("lsel").appendChild(b); });
+    var ok2=document.createElement("button"); ok2.className="pri"; ok2.style.width="100%"; ok2.textContent="ตรวจขั้วแล้ว ไปขั้นต่อไป"; ok2.disabled=p.red==null||p.black==null;
+    ok2.onclick=function(){ var sol=pbSolve();
+      if(!sol.isPlus(p.red) || sol.isPlus(p.black)){ shake(ok2); mistake("ต่อสายเครื่องจ่ายไฟกลับขั้ว"); p.red=null; p.black=null; say("err","<b>ต่อกลับขั้ว</b> สายแดงต้องหนีบขั้ว + สายดำหนีบขั้ว − ถ้าเปิด Output ทั้งที่กลับขั้ว เครื่องจ่ายไฟจะจ่ายกระแสเต็มที่ย้อนเข้าเซลล์ อาจทำให้เครื่องเสียหรือเซลล์ร้อน ต่อสายใหม่"); drawPB(); return; }
+      var diag=(p.red>>1)!==(p.black>>1) && Math.abs((p.red>>1)-(p.black>>1))===3;
+      p.done.lead=1; p.diag=diag;
+      say(diag?"ok":"info", diag?"<b>ขั้วถูกต้อง และต่อแบบทแยง</b> (+ ที่ก้อนหนึ่งปลาย − ที่อีกปลาย) กระแสผ่านบัสบาร์กระจายเท่ากันทุกก้อน":"<b>ขั้วถูกต้อง</b> ข้อแนะนำ: หนีบสายแดงที่ก้อนบนสุดและสายดำที่ก้อนล่างสุด (ต่อทแยง) จะทำให้กระแสกระจายเท่ากันดีกว่า"); drawPB(); };
+    c.appendChild(ok2); return;
+  }
+  if(st==="run"){
+    var pr=document.createElement("div"); pr.className="panel"; pr.innerHTML='<h3>เวลาพักหลังชาร์จ แล้วจึงวัดแรงดันแต่ละก้อน</h3><div class="opts" id="rest"></div><div class="note" id="restN"></div>'; c.appendChild(pr);
+    [["r10","10 นาที",0.03],["r1h","1 ชั่วโมง",0.008],["r1d","1 วัน",0.003]].forEach(function(o){ var b=document.createElement("button"); b.textContent=o[1]; b.setAttribute("aria-pressed",p.rest===o);
+      b.onclick=function(){ p.rest=o; drawPBctl(); $("restN").textContent=o[0]==="r10"?"ใบงานให้พัก 1 ชั่วโมงถึง 1 สัปดาห์":"อยู่ในช่วงที่ใบงานกำหนด"; }; $("rest").appendChild(b); });
+    var go=document.createElement("button"); go.className="pri"; go.style.width="100%"; go.textContent="เปิด Output เริ่มชาร์จ"; go.disabled=!p.rest; go.onclick=function(){ go.disabled=true; pbRun(); };
+    c.appendChild(go); return;
+  }
+}
+function pbRun(){
+  var p=G.pb; p.on=true; drawPBsvg();
+  var t0=performance.now(), from=G.pbV.slice(), spread=p.rest[2], end=G.pack.map(function(){ return 3.40+(Math.random()-0.5)*spread; });
+  (function anim(t){ var k=Math.min(1,(t-t0)/2600), cur, Vd, Id, mode;
+    if(k<0.45){ var q=k/0.45; cur=from.map(function(v){ return v+(3.65-v)*q; }); Vd=cur[0]; Id=p.I; mode="CC"; }
+    else if(k<0.8){ var q2=(k-0.45)/0.35; cur=from.map(function(){ return 3.65; }); Vd=3.65; Id=p.I*Math.pow(1-q2,2)+0.05; mode="CV"; }
+    else { var q3=(k-0.8)/0.2; cur=end.map(function(e){ return 3.65+(e-3.65)*q3; }); Vd=cur[0]; Id=0; mode="OFF · พัก"; p.on=false; }
+    var e1=$("psuV"),e2=$("psuI"),e3=$("psuM"); if(e1){ e1.textContent=Vd.toFixed(2)+" V"; e2.textContent=Id.toFixed(1)+" A"; e3.textContent=mode; }
+    var d=pbBars(cur);
+    if(k<1){ requestAnimationFrame(anim); return; }
+    G.pbV=cur; drawPBsvg();
+    if(d>0.0105){ mistake("พักเซลล์ไม่นานพอ แรงดันต่างกัน "+d.toFixed(3)+" V"); say("err","<b>ต่างกัน "+d.toFixed(3)+" V เกินเกณฑ์ 0.010 V</b> พักนานไม่พอ แรงดันยังไม่นิ่ง เลือกเวลาพักใหม่อย่างน้อย 1 ชั่วโมง"); p.rest=null; drawPBctl(); return; }
+    G.balance="ok"; G.socStart=G.pack.map(function(){ return 1-Math.random()*0.004; });
+    p.done.run=1;
+    say("ok","<b>ปรับสมดุลเสร็จ</b> ชาร์จแบบ CC ถึง 3.65 V แล้วเปลี่ยนเป็น CV จนกระแสลดลง ใช้เวลาจริงราว "+p.hrs.toFixed(1)+" ชั่วโมง ทุกเซลล์ต่างกัน "+d.toFixed(3)+" V ผ่านเกณฑ์ ถอดสายและบัสบาร์ออก แล้วไปขั้นประกอบ");
+    var g=document.createElement("button"); g.className="pri"; g.style.width="100%"; g.textContent="ไปด่าน 2 ประกอบ"; g.onclick=renderStage2; $("pbctl").innerHTML=""; $("pbctl").appendChild(g); $("skipBal").style.display="none";
+  })(t0);
+}
+function skipBalance(){
+  mistake("ข้ามการปรับสมดุลเซลล์ก่อนประกอบ");
+  var V=G.pack.map(function(c){ return c.v; }), sp=Math.max.apply(null,V)-Math.min.apply(null,V);
+  G.balance="skip"; G.socStart=G.pack.map(function(c){ var s=0.25+(c.v-3.22)*8; return clamp(s,0.15,0.8); });
+  say("err","<b>ข้ามขั้นปรับสมดุล</b> เซลล์ต่างกัน "+sp.toFixed(3)+" V ใบงานข้อ 3.3 ให้ปรับก่อน เพราะวงจรบาลานซ์ใน BMS กระแสน้อยมาก แก้ความต่างขนาดนี้ไม่ทัน จะเห็นผลในด่าน 3");
+  renderStage2();
+}
+
+// ---------------- stage 2: bench ----------------
+// เซลล์วางนอน 4 แถว ขั้วซ้าย (L) และขวา (R) บัสบาร์อยู่ระหว่างแถวทั้งสองฝั่ง
+var STEPS2=[
+  {k:"kit",t:"เตรียมเครื่องมือและ PPE"},
+  {k:"bus",t:"จัดทิศเซลล์ วางบัสบาร์ ขันน็อต"},
+  {k:"vtot",t:"วัดแรงดันรวม B+ กับ B−"},
+  {k:"bal",t:"บัดกรีสายบาลานซ์ (ถอดปลั๊กไว้)"},
+  {k:"pins",t:"วัดขาปลั๊กที่ติดกัน 2.0–3.6 V"},
+  {k:"plug",t:"เสียบปลั๊กเข้าบอร์ด BMS"},
+  {k:"buzz",t:"วัดต่อเนื่อง P− กับ B− (ปี๊บ)"},
+  {k:"bneg",t:"ต่อสาย B− (น้ำเงิน) เข้าขั้วลบแพ็ก"},
+  {k:"pp",t:"วัด P− กับ B+ เทียบ B− กับ B+"},
+  {k:"pout",t:"ต่อสาย P+ (แดง) จาก B+ เข้าปลั๊ก แล้ววัดที่ปลั๊ก"}
+];
+var KIT=[
+  {g:"ประแจขันน็อตบัสบาร์",o:[["ins","ประแจหุ้มฉนวน","ok","ถูกต้อง ปลายโลหะโดนขั้วข้างเคียงก็ไม่ลัดวงจร"],["steel","ประแจเหล็กธรรมดา","bad","ด้ามโลหะพาดขั้วบวกกับลบพร้อมกันได้ ลัดวงจรเกิดประกายไฟ (ใบงานข้อ 3.1)"]]},
+  {g:"มือ",o:[["off","ถอดแหวนและนาฬิกา","ok","ถูกต้อง โลหะบนมือเป็นทางลัดวงจรได้"],["on","ใส่แหวนและนาฬิกาไว้","bad","แหวนพาดขั้ว กระแสหลายร้อยแอมป์ทำให้ไหม้ทันที"]]},
+  {g:"ตา",o:[["glass","แว่นนิรภัย","ok","ถูกต้อง กันประกายไฟและเศษโลหะ"],["none","ไม่ใส่","bad","ประกายไฟจากการลัดวงจรเข้าตาได้"]]}
+];
+function renderStage2(){
+  stage(2);
+  G.s2={done:{}, orient:[1,1,1,1], bus:{}, wires:{}, thick:null, pplus:null, mode:null, wireSel:null, plugged:false, probe:[], meter:null, bmsDead:false};
+  drawStage2();
+  say("info","<b>ด่าน 2 ประกอบ</b> เซลล์ 4 ก้อนที่คัดมาเรียกใหม่เป็น <b>Cell 1 (ล่างสุด) ถึง Cell 4 (บนสุด)</b> ทำตามลำดับในรายการ แตะตัวเซลล์เพื่อกลับทิศ แตะช่องระหว่างแถวเพื่อวางบัสบาร์ ในขั้นวัด แตะขั้วสองจุดเพื่อจิ้มสายมิเตอร์");
+}
+function curStep(){ for(var i=0;i<STEPS2.length;i++){ if(!G.s2.done[STEPS2[i].k]) return STEPS2[i].k; } return null; }
+// circuit: terminals 0..7 = cell i L (2i) / R (2i+1); union-find with busbars; potentials from cell sources
+function solve(){
+  var s=G.s2, p=[0,1,2,3,4,5,6,7];
+  function f(x){ while(p[x]!==x){ p[x]=p[p[x]]; x=p[x]; } return x; }
+  Object.keys(s.bus).forEach(function(k){ if(!s.bus[k]) return; var side=k[0], i=+k[1]; var a=2*i+(side==="L"?0:1), b=2*(i+1)+(side==="L"?0:1); p[f(a)]=f(b); });
+  var node=[]; for(var t=0;t<8;t++) node[t]=f(t);
+  var pot={}, short=false, cellV=G.pack.map(function(c,i){ return ocv(G.socStart[i]); });
+  var edges=[0,1,2,3].map(function(i){ var plus=s.orient[i]>0?2*i+1:2*i, minus=s.orient[i]>0?2*i:2*i+1; return [node[minus],node[plus],cellV[i],i]; });
+  edges.forEach(function(e){ if(e[0]===e[1]) short=true; });
+  var start=node[s.orient[0]>0?0:1]; pot[start]=0; var changed=true, guard=0;
+  while(changed && guard++<20){ changed=false; edges.forEach(function(e){ var a=e[0],b=e[1],v=e[2];
+    if(pot[a]!==undefined && pot[b]===undefined){ pot[b]=pot[a]+v; changed=true; }
+    else if(pot[b]!==undefined && pot[a]===undefined){ pot[a]=pot[b]-v; changed=true; }
+    else if(pot[a]!==undefined && pot[b]!==undefined && Math.abs(pot[b]-pot[a]-v)>0.05) short=true; }); }
+  return {node:node, pot:pot, short:short};
+}
+function termPot(t,sol){ var n=sol.node[t]; var v=sol.pot[n]; return v===undefined?null:v; }
+var TERM_NAMES=["Cell 1 ซ้าย","Cell 1 ขวา","Cell 2 ซ้าย","Cell 2 ขวา","Cell 3 ซ้าย","Cell 3 ขวา","Cell 4 ซ้าย","Cell 4 ขวา"];
+function packEnds(sol){ // most negative and most positive terminals
+  var lo=null,hi=null; for(var t=0;t<8;t++){ var v=termPot(t,sol); if(v===null) continue; if(lo===null||v<termPot(lo,sol)-1e-6) lo=t; if(hi===null||v>termPot(hi,sol)+1e-6) hi=t; } return {lo:lo,hi:hi};
+}
+function seriesOK(sol){ if(sol.short) return false; var e=packEnds(sol); return e.lo!==null && Math.abs(termPot(e.hi,sol)-termPot(e.lo,sol)-G.pack.reduce(function(a,c,i){return a+ocv(G.socStart[i]);},0))<0.05 && Object.keys(G.s2.bus).filter(function(k){return G.s2.bus[k];}).length===3; }
+
+function drawStage2(){
+  var s=G.s2, w=$("work"), cur=curStep();
+  var stepsHtml='<div class="steps">'+STEPS2.map(function(q,i){ var cls=s.done[q.k]?"ok":q.k===cur?"now":""; return '<div class="'+cls+'"><i>'+(s.done[q.k]?"✓":(i+1))+'</i>'+q.t+'</div>'; }).join("")+'</div>';
+  w.innerHTML='<div class="panel" id="benchP"><svg class="bench" id="bench" viewBox="0 0 360 250" role="img" aria-label="โต๊ะประกอบแบตเตอรี่ เซลล์ 4 ก้อนวางนอน บัสบาร์ และ BMS"></svg><div class="lcd"><span id="lcdL">มัลติมิเตอร์ DC V</span><b id="lcdV">---</b></div></div><div id="ctl"></div>'+stepsHtml;
+  drawBench(); drawCtl();
+}
+function drawBench(){
+  var s=G.s2, sol=solve(), svg=$("bench"), h="";
+  var x0=42,x1=168,rowY=[190,142,94,46],ch=32, BX=220,BY=96,BW=118,BH=84;
+  function ty(t){ return rowY[t>>1]+ch/2; } function tx(t){ return t%2?x1+4:x0-4; }
+  function pinY(k){ return BY+BH-14-k*14; }
+  // output plug (P+ / P−) and load/charger socket
+  h+='<rect x="292" y="6" width="62" height="58" rx="8" fill="#16233A"/><text x="323" y="58" font-size="8" fill="#F6E7C8" text-anchor="middle" font-family="Sarabun">ปลั๊กออก</text>'
+   +'<circle data-term="OP" cx="310" cy="32" r="9" fill="'+(s.probe.indexOf("OP")>=0?"#C85A17":"#B3261E")+'" stroke="#fff" style="cursor:pointer"/><text x="310" y="35" font-size="8" fill="#fff" pointer-events="none" text-anchor="middle" font-family="Kanit">P+</text>'
+   +'<circle data-term="OM" cx="338" cy="32" r="9" fill="'+(s.probe.indexOf("OM")>=0?"#C85A17":"#3a3f48")+'" stroke="#fff" style="cursor:pointer"/><text x="338" y="35" font-size="8" fill="#fff" pointer-events="none" text-anchor="middle" font-family="Kanit">P−</text>';
+  // BMS P− (black) to plug P−
+  h+='<path d="M'+(BX+BW-14)+' '+BY+' V74 H338 V41" fill="none" stroke="#16233A" stroke-width="4" pointer-events="none"/>';
+  // red P+ wire from pack B+ to plug
+  if(s.pplus!=null){ var px=tx(s.pplus), py=ty(s.pplus); h+='<path d="M'+px+' '+py+' V4 H310 V23" fill="none" stroke="#B3261E" stroke-width="4" pointer-events="none"/>'; }
+  // blue B− wire from BMS B− to pack B−
+  if(s.thick!=null){ var bx2=tx(s.thick), by2=ty(s.thick); h+='<path d="M'+(BX+BW-14)+' '+(BY+BH)+' V244 H'+bx2+' V'+by2+'" fill="none" stroke="#2a4fb5" stroke-width="4" pointer-events="none"/>'; }
+  else h+='<path d="M'+(BX+BW-14)+' '+(BY+BH)+' V200" stroke="#2a4fb5" stroke-width="4" pointer-events="none"/><circle cx="'+(BX+BW-14)+'" cy="202" r="3" fill="#2a4fb5"/>';
+  // balance wires drawn as labelled leads (net labels) — matching tags on the BMS port
+  // busbar slots
+  [0,1,2].forEach(function(i){ ["L","R"].forEach(function(side){
+    var k=side+i, on=!!s.bus[k], x=side==="L"?x0-16:x1+4, top=Math.min(rowY[i],rowY[i+1]);
+    h+='<rect data-bus="'+k+'" x="'+(x-6)+'" y="'+(top+ch/2-2)+'" width="24" height="'+(Math.abs(rowY[i+1]-rowY[i])+4)+'" rx="4" fill="'+(on?"#9aa3ad":"rgba(200,90,23,.07)")+'" stroke="'+(on?"#5B6472":"#C85A17")+'" stroke-dasharray="'+(on?"":"4 3")+'" style="cursor:pointer"/>';
+    if(on){ h+='<circle cx="'+(x+6)+'" cy="'+(rowY[i]+ch/2)+'" r="3.5" fill="#16233A" pointer-events="none"/><circle cx="'+(x+6)+'" cy="'+(rowY[i+1]+ch/2)+'" r="3.5" fill="#16233A" pointer-events="none"/>'; }
+  }); });
+  // cells
+  for(var i=0;i<4;i++){
+    var y=rowY[i], plusR=s.orient[i]>0;
+    h+='<g data-cell="'+i+'" style="cursor:pointer"><rect x="'+x0+'" y="'+y+'" width="'+(x1-x0)+'" height="'+ch+'" rx="8" fill="#2F7D6B"/>'
+     +'<text x="'+((x0+x1)/2)+'" y="'+(y+21)+'" fill="#fff" font-size="12" text-anchor="middle" font-family="Kanit">Cell '+(i+1)+' · 3.2 V</text>'
+     +'<text x="'+(plusR?x1-12:x0+12)+'" y="'+(y+22)+'" fill="#fff" font-size="16" text-anchor="middle" font-family="Kanit">+</text>'
+     +'<text x="'+(plusR?x0+12:x1-12)+'" y="'+(y+22)+'" fill="#fff" font-size="16" text-anchor="middle" font-family="Kanit">−</text></g>';
+    [0,1].forEach(function(side){ var t=2*i+side, sel=s.probe.indexOf(t)>=0;
+      h+='<circle data-term="'+t+'" cx="'+tx(t)+'" cy="'+ty(t)+'" r="9" fill="'+(sel?"#C85A17":"#EFEBE2")+'" stroke="#16233A" stroke-width="1.5" style="cursor:pointer"/>';
+      var ks=WIRES.map(function(wn,k){ return s.wires[wn]===t?k:-1; }).filter(function(k){ return k>=0; });
+      ks.forEach(function(k,j){ var col=k===0?"#16233A":"#d23b2b", gx=side?194:2, gy=ty(t)-6+(j-(ks.length-1)/2)*13;
+        h+='<path d="M'+tx(t)+' '+ty(t)+' H'+(side?gx-2:gx+18)+'" stroke="'+col+'" stroke-width="2" pointer-events="none"/>'
+         +'<rect x="'+gx+'" y="'+gy+'" width="18" height="12" rx="3" fill="'+col+'" pointer-events="none"/><text x="'+(gx+9)+'" y="'+(gy+9)+'" font-size="8.5" fill="#fff" text-anchor="middle" pointer-events="none" font-family="Kanit">B'+k+'</text>'; });
+    });
+  }
+  // BMS (horizontal, like the Daly diagram)
+  var dead=s.bmsDead;
+  h+='<rect x="'+BX+'" y="'+BY+'" width="'+BW+'" height="'+BH+'" rx="6" fill="'+(dead?"#5B6472":"#D9302B")+'" stroke="#16233A" stroke-width="2"/>'
+   +'<rect x="'+(s.plugged?BX+2:BX-10)+'" y="'+(BY+6)+'" width="12" height="'+(BH-12)+'" rx="2" fill="#f4f4f4" stroke="'+(s.plugged?"#9aa3ad":"#C85A17")+'" stroke-dasharray="'+(s.plugged?"":"3 2")+'"/>';
+  for(var k=0;k<5;k++) h+='<rect x="'+(s.plugged?BX+4:BX-8)+'" y="'+(pinY(k)-4)+'" width="8" height="8" fill="#9aa3ad"/>';
+  for(var k2=0;k2<5;k2++){ var used=WIRES[k2] in s.wires; h+='<rect x="'+(BX+16)+'" y="'+(pinY(k2)-6)+'" width="18" height="12" rx="3" fill="'+(used?(k2===0?"#16233A":"#d23b2b"):"rgba(255,255,255,.25)")+'"/><text x="'+(BX+25)+'" y="'+(pinY(k2)+3)+'" font-size="8.5" fill="#fff" text-anchor="middle" font-family="Kanit">B'+k2+'</text>'; }
+  h+=''
+   +'<text x="'+(BX+74)+'" y="'+(BY+36)+'" font-size="8.5" fill="#fff" text-anchor="middle" font-family="Kanit">Common Port BMS</text>'
+   +'<text x="'+(BX+74)+'" y="'+(BY+49)+'" font-size="7.5" fill="#fff" text-anchor="middle" font-family="Sarabun">Daly LiFePO4 4S 40A</text>'
+   +'<text x="'+(BX+74)+'" y="'+(BY+62)+'" font-size="7" fill="#FFE3D6" text-anchor="middle" font-family="Sarabun">'+(dead?"เสียหาย":s.plugged?"บาลานซ์: เสียบแล้ว":"บาลานซ์: ยังไม่เสียบ")+'</text>'
+   +'<circle data-term="Pm" cx="'+(BX+BW-14)+'" cy="'+(BY+14)+'" r="9" fill="'+(s.probe.indexOf("Pm")>=0?"#C85A17":"#16233A")+'" stroke="#fff" style="cursor:pointer"/><text x="'+(BX+BW-14)+'" y="'+(BY+17)+'" font-size="8" fill="#fff" pointer-events="none" text-anchor="middle" font-family="Kanit">P−</text>'
+   +'<circle data-term="Bm" cx="'+(BX+BW-14)+'" cy="'+(BY+BH-14)+'" r="9" fill="'+(s.probe.indexOf("Bm")>=0?"#C85A17":"#2a4fb5")+'" stroke="#fff" style="cursor:pointer"/><text x="'+(BX+BW-14)+'" y="'+(BY+BH-11)+'" font-size="8" fill="#fff" pointer-events="none" text-anchor="middle" font-family="Kanit">B−</text>';
+  if(sol.short) h+='<text x="105" y="30" font-size="14" fill="#B3261E" text-anchor="middle" font-family="Kanit">⚡ ลัดวงจร</text>';
+  svg.innerHTML=h;
+  Array.prototype.forEach.call(svg.querySelectorAll("[data-cell]"),function(g){ g.addEventListener("click",function(){ cellTap(+g.getAttribute("data-cell")); }); });
+  Array.prototype.forEach.call(svg.querySelectorAll("[data-bus]"),function(r){ r.addEventListener("click",function(){ busTap(r.getAttribute("data-bus")); }); });
+  Array.prototype.forEach.call(svg.querySelectorAll("[data-term]"),function(c){ c.addEventListener("click",function(){ var v=c.getAttribute("data-term"); termTap(/^[0-9]$/.test(v)?+v:v); }); });
+}
+function lcd(lbl,val){ $("lcdL").textContent=lbl; $("lcdV").textContent=val; }
+function cellTap(i){ var s=G.s2; if(curStep()!=="bus"){ say("info","ตอนนี้อยู่ขั้น \""+STEPS2.filter(function(q){return q.k===curStep();})[0].t+"\" ถ้าจะกลับทิศเซลล์ต้องถอดบัสบาร์ก่อน"); return; } s.orient[i]*=-1; drawBench(); }
+function busTap(k){ var s=G.s2; if(curStep()!=="bus"){ say("info","ขั้นวางบัสบาร์ผ่านไปแล้ว"); return; } s.bus[k]=!s.bus[k]; drawBench(); }
+function termTap(t){
+  var s=G.s2, step=curStep();
+  if(step==="bneg"){ if(typeof t!=="number"){ say("info","แตะขั้วบนแพ็กที่จะต่อสาย B− สีน้ำเงิน"); return; } s.thick=t; var sol=solve(), e=packEnds(sol);
+    if(sol.node[t]!==sol.node[e.lo]){ shake(); mistake("ต่อสาย B− ของ BMS ผิดขั้ว ("+TERM_NAMES[t]+")"); s.thick=null; say("err","<b>ผิดจุด</b> สาย B− (สีน้ำเงิน) ต้องต่อเข้าขั้วลบรวมของแพ็ก (Battery Pack B−) ซึ่งเป็นขั้วลบของเซลล์ที่ไม่มีบัสบาร์ต่อ (แรงดันต่ำสุด) ลองวัดด้วยมิเตอร์ก่อนได้"); drawBench(); return; }
+    s.done.bneg=1; say("ok","<b>ต่อสาย B− แล้ว</b> ขั้นสุดท้าย วัด P− กับ B+ ให้เท่ากับ B− กับ B+ (คู่มือข้อ 3)"); drawStage2(); return; }
+  if(step==="bal"){ if(typeof t!=="number") return; if(!s.wireSel){ say("info","เลือกสายบาลานซ์ที่จะต่อก่อน แล้วแตะขั้ว"); return; } s.wires[s.wireSel]=t; s.wireSel=null; drawStage2(); return; }
+  if(step==="pout" && s.pplus==null){
+    if(typeof t!=="number"){ say("info","แตะขั้วบนแพ็กที่จะต่อสาย P+ สีแดงไปปลั๊ก"); return; }
+    var solp=solve(), ep=packEnds(solp);
+    if(solp.node[t]!==solp.node[ep.hi]){ shake(); mistake("ต่อสาย P+ ผิดขั้ว ("+TERM_NAMES[t]+")"); say("err","<b>ผิดจุด</b> สาย P+ ต้องต่อจากขั้วบวกรวมของแพ็ก (Battery Pack B+) เท่านั้น"); return; }
+    s.pplus=t; say("ok","<b>ต่อสาย P+ แล้ว</b> ตั้งมิเตอร์ DC V แตะขา P+ และ P− ที่ปลั๊ก ต้องได้เท่ากับแรงดันแพ็ก"); drawStage2(); return; }
+  if(step==="bus"||step==="kit"){ say("info", step==="kit"?"เลือกเครื่องมือและ PPE ให้ครบก่อน":"ขั้นนี้ยังไม่ใช้มิเตอร์ <b>แตะตัวเซลล์</b> เพื่อกลับทิศ และ <b>แตะกรอบเส้นประ</b> ระหว่างแถวเพื่อวางบัสบาร์"); return; }
+  if(step==="buzz"){
+    if(t!=="Pm"&&t!=="Bm"){ say("info","ขั้นนี้วัดที่ตัว BMS แตะ P− และ B− บนกล่อง BMS"); return; }
+    if(!s.mode){ say("info","เลือกโหมดมิเตอร์ก่อน"); return; }
+    if(s.probe.indexOf(t)<0) s.probe.push(t);
+    if(s.probe.length===2){
+      if(s.mode==="ohm"){ lcd("Ω · P− กับ B− ของ BMS","ปี๊บ 0.2 Ω"); s.done.buzz=1; say("ok","<b>ปี๊บ</b> MOSFET ใน BMS นำกระแส P− ต่อถึง B− ใช้งานได้ (คู่มือข้อ 2) ต่อไปต่อสาย B− สีน้ำเงินเข้าขั้วลบรวมของแพ็ก"); s.probe=[]; setTimeout(drawStage2,900); }
+      else { lcd("DC V · P− กับ B− ของ BMS","0.00 V"); say("info","ได้ 0.00 V บอกอะไรไม่ได้ เพราะสาย B− ยังไม่ได้ต่อเข้าแพ็ก คู่มือให้ใช้ <b>โหมดวัดความต่อเนื่อง (Ω / buzzer)</b>"); s.probe=[]; }
+    }
+    drawBench(); return;
+  }
+  // measuring mode (any other step)
+  s.probe.push(t); if(s.probe.length>2) s.probe=[t];
+  if(s.probe.length===2){ var sol2=solve(), a=s.probe[0], b=s.probe[1];
+    function pv(x){ if(x==="OP") return s.pplus==null?null:termPot(s.pplus,sol2); if(x==="OM") x="Pm"; if(s.thick===null) return typeof x!=="number"?null:termPot(x,sol2); if(x==="Bm") return termPot(s.thick,sol2); if(x==="Pm"){ return s.plugged&&!s.bmsDead ? termPot(s.thick,sol2) : null; } return termPot(x,sol2); }
+    function nm(x){ return x==="OP"?"ปลั๊ก P+":x==="OM"?"ปลั๊ก P−":x==="Pm"?"P−":x==="Bm"?"B− (BMS)":TERM_NAMES[x]; }
+    var va=pv(a), vb=pv(b), r=(va===null||vb===null)?null:Math.abs(vb-va);
+    lcd("จิ้มที่ "+nm(a)+" กับ "+nm(b), r===null?"OL":r.toFixed(2)+" V");
+    var e=packEnds(sol2);
+    if(step==="vtot" && r!==null && typeof a==="number" && typeof b==="number" && ((a===e.lo&&b===e.hi)||(a===e.hi&&b===e.lo)||(sol2.node[a]===sol2.node[e.lo]&&sol2.node[b]===sol2.node[e.hi])||(sol2.node[b]===sol2.node[e.lo]&&sol2.node[a]===sol2.node[e.hi]))){
+      s.done.vtot=1; G.vtot=r; say("ok","<b>แรงดันรวม "+r.toFixed(2)+" V</b> เท่ากับผลรวม 4 เซลล์ ต่ออนุกรมถูกต้อง (ใบงาน 4.2 ข้อ 3) จดค่านี้ไว้เทียบกับ P+/P− ตอนท้าย"); setTimeout(drawStage2,700);
+    }
+    if(step==="pp" && (a==="Pm"||b==="Pm")){ var other=a==="Pm"?b:a;
+      if(r!==null && sol2.node[other]===sol2.node[e.hi]){ s.done.pp=1; say("ok","<b>P− ถึง B+ = "+r.toFixed(2)+" V เท่ากับแรงดันแพ็ก</b> BMS ทำงานปกติ (คู่มือข้อ 3) ต่อไปต่อสาย P+ สีแดงจากขั้วบวกรวมเข้าปลั๊ก"); setTimeout(drawStage2,900); }
+    }
+    if(step==="pout" && ((a==="OP"&&b==="OM")||(a==="OM"&&b==="OP")) && r!==null){ s.done.pout=1; say("ok","<b>ที่ปลั๊ก P+/P− = "+r.toFixed(2)+" V</b> เท่ากับแรงดันแพ็ก ประกอบเสร็จ ยึด BMS ให้แน่นกันสั่น พร้อมเสียบโหลดหรือชาร์จเจอร์"); setTimeout(finishStage2,1100); }
+    s.probe=[]; setTimeout(drawBench,700);
+  }
+  drawBench();
+}
+var WIRES=["B0 (ดำ)","B1","B2","B3","B4"];
+function drawCtl(){
+  var s=G.s2, c=$("ctl"), step=curStep(); c.innerHTML="";
+  if(step==="kit"){
+    var p=document.createElement("div"); p.className="panel"; p.innerHTML='<h3>ตู้เครื่องมือ (แจ้งผลทันทีเมื่อเลือก)</h3>'; var sel={};
+    KIT.forEach(function(gp,gi){ var d=document.createElement("div"); d.innerHTML='<div class="lbl">'+gp.g+'</div><div class="opts"></div><div class="note"></div>'; var row=d.querySelector(".opts"), note=d.querySelector(".note");
+      gp.o.forEach(function(o){ var b=document.createElement("button"); b.textContent=o[1]; b.onclick=function(){
+        if(o[2]==="bad"){ shake(b); mistake("เลือก "+o[1]); note.innerHTML='<b style="color:#B3261E">✘ ห้ามใช้</b> '+o[3]; say("err","<b>ห้ามใช้ "+o[1]+"</b> "+o[3]); return; }
+        sel[gi]=1; Array.prototype.forEach.call(row.children,function(x){ x.setAttribute("aria-pressed",x===b); }); note.innerHTML='<b style="color:#2E7D4F">✔</b> '+o[3];
+        if(Object.keys(sel).length===KIT.length){ s.done.kit=1; say("ok","<b>พร้อมทำงาน</b> ต่อไปจัดทิศเซลล์และวางบัสบาร์"); setTimeout(drawStage2,600); } }; row.appendChild(b); });
+      p.appendChild(d); });
+    c.appendChild(p); return;
+  }
+  if(step==="bus"){
+    var hp=document.createElement("div"); hp.className="panel"; hp.innerHTML='<h3>วิธีเล่นขั้นนี้</h3><div class="lbl" style="color:var(--ink)">① <b>แตะตัวเซลล์</b> เพื่อกลับทิศ ให้ขั้วฝั่งเดียวกันสลับ + − + − ทีละแถว<br>② <b>แตะกรอบเส้นประสีส้ม</b> ระหว่างสองแถวเพื่อวางบัสบาร์ (แตะซ้ำเพื่อถอด) ต่อขั้ว + ของก้อนบนเข้าขั้ว − ของก้อนล่าง รวม 3 ชิ้น สลับซ้าย–ขวา<br>③ กด <b>ขันน็อต</b> ขั้วที่ไม่มีบัสบาร์ 2 ขั้วที่เหลือคือ B− และ B+ ของแพ็ก</div>';
+    c.appendChild(hp);
+    var b=document.createElement("button"); b.className="pri"; b.textContent="ขันน็อตยึดบัสบาร์ทุกจุด"; b.style.width="100%";
+    b.onclick=function(){ var sol=solve();
+      if(sol.short){ shake(b); mistake("วางบัสบาร์จนลัดวงจร"); say("err","<b>⚡ ลัดวงจร มีประกายไฟ</b> บัสบาร์ต่อขั้วบวกกับขั้วลบของชุดเดียวกันจนเป็นวงปิด ถอดบัสบาร์ออกหมดแล้ววางใหม่ ต่ออนุกรมต้องต่อขั้วบวกของก้อนหนึ่งเข้าขั้วลบของก้อนถัดไป"); s.bus={}; drawBench(); return; }
+      if(!seriesOK(sol)){ shake(b); say("info","<b>ยังไม่เป็นอนุกรม 4 ก้อน</b> ต้องมีบัสบาร์ 3 ชิ้น ต่อขั้ว + ของก้อนหนึ่งเข้าขั้ว − ของก้อนถัดไป เซลล์จึงต้องวางสลับทิศกัน"); return; }
+      s.done.bus=1; say("ok","<b>ต่ออนุกรมครบ 4 ก้อน</b> ขันน็อตแน่นแล้ว ต่อไปวัดแรงดันรวม แตะขั้วลบรวมและขั้วบวกรวม"); drawStage2(); };
+    c.appendChild(b); return;
+  }
+  if(step==="vtot"){ c.innerHTML='<p class="lbl">แตะขั้วสองจุดเพื่อจิ้มสายมิเตอร์ หาขั้วลบรวม (B−) และขั้วบวกรวม (B+) ของแพ็ก</p>'; return; }
+  if(step==="bneg"){ c.innerHTML='<p class="lbl">แตะขั้วบนแพ็กที่จะต่อสาย B− สีน้ำเงินของ BMS (Battery Pack B− ขั้วลบรวม)</p>'; return; }
+  if(step==="buzz"){
+    var pz=document.createElement("div"); pz.className="panel"; pz.innerHTML='<h3>ตั้งมิเตอร์ แล้วแตะ P− และ B− บนกล่อง BMS</h3><div class="opts" id="md"></div>'; c.appendChild(pz);
+    [["dcv","DC V"],["ohm","Ω / เสียงปี๊บ"]].forEach(function(o){ var b=document.createElement("button"); b.textContent=o[1]; b.setAttribute("aria-pressed",s.mode===o[0]); b.onclick=function(){ s.mode=o[0]; s.probe=[]; drawCtl(); lcd("มัลติมิเตอร์ "+o[1],"---"); }; $("md").appendChild(b); });
+    return; }
+  if(step==="bal"){
+    var p2=document.createElement("div"); p2.className="panel"; p2.innerHTML='<h3>บัดกรีสายบาลานซ์ 5 เส้น (ปลั๊กสีขาวต้องถอดจากบอร์ดไว้)</h3><div class="lbl">เลือกสาย แล้วแตะขั้ว · สายดำ B0 → Battery Pack B− · สายแดงเส้นที่ 1 → B1 (บวกก้อนที่ 1) · ไล่ไปจนเส้นสุดท้าย → Battery Pack B+ · ป้ายที่ขั้วตรงกับป้ายที่ปลั๊ก BMS</div><div class="opts" id="wl"></div>';
+    c.appendChild(p2);
+    WIRES.forEach(function(wn){ var b=document.createElement("button"); b.textContent=wn+(s.wires[wn]!==undefined?" ✓":""); b.setAttribute("aria-pressed",s.wireSel===wn); b.onclick=function(){ s.wireSel=wn; drawCtl(); say("info","แตะขั้วที่จะต่อสาย "+wn); }; $("wl").appendChild(b); });
+    var ok=document.createElement("button"); ok.className="pri"; ok.textContent="ต่อสายครบแล้ว"; ok.disabled=Object.keys(s.wires).length<5; ok.onclick=function(){ s.done.bal=1; say("info","<b>ก่อนเสียบปลั๊ก</b> คู่มือให้วัดแรงดันระหว่างขาปลั๊กที่อยู่ติดกันทุกคู่ ต้องได้ 2.0–3.6 V"); drawStage2(); };
+    c.appendChild(ok); return;
+  }
+  if(step==="pins"){
+    var b2=document.createElement("button"); b2.className="pri"; b2.style.width="100%"; b2.textContent="วัดแรงดันที่ขาปลั๊ก B0 ถึง B4";
+    b2.onclick=function(){ var sol=solve(), base=termPot(s.wires["B0 (ดำ)"],sol);
+      var vals=WIRES.map(function(wn){ var v=termPot(s.wires[wn],sol); return v-base; });
+      var good=vals.every(function(v,i){ return i===0 || (v-vals[i-1]>=2.0 && v-vals[i-1]<=3.6); });
+      G.pinsGood=good;
+      var txt=vals.slice(1).map(function(v,i){ return "B"+i+"–B"+(i+1)+" "+(v-vals[i]).toFixed(2); }).join(" · ");
+      lcd("ขาปลั๊กเทียบกับ B0", good?"ผ่าน":"ผิดปกติ");
+      say(good?"ok":"err", good?"<b>"+txt+" V</b> ทุกคู่อยู่ในช่วง 2.0–3.6 V ต่อสายถูกต้อง เสียบปลั๊กได้":"<b>"+txt+" V</b> มีคู่ที่อยู่นอกช่วง 2.0–3.6 V แสดงว่าต่อสายบาลานซ์ผิดจุด ห้ามเสียบปลั๊ก กดต่อสายใหม่");
+      s.done.pins=1; drawStage2(); };
+    c.appendChild(b2); return;
+  }
+  if(step==="plug"){
+    var row=document.createElement("div"); row.className="row2";
+    var bp=document.createElement("button"); bp.className="pri"; bp.textContent="เสียบปลั๊กเข้าบอร์ด BMS";
+    var br=document.createElement("button"); br.textContent="ถอดสายบาลานซ์ ต่อใหม่";
+    bp.onclick=function(){
+      if(!G.pinsGood){ s.bmsDead=true; mistake("เสียบปลั๊กบาลานซ์ทั้งที่ต่อสายผิด"); say("err","<b>BMS เสียหาย มีควันออกจากบอร์ด</b> สายบาลานซ์ผิดลำดับทำให้วงจรวัดแรงดันในบอร์ดได้แรงดันเกิน ต้องเบิก BMS ใหม่และต่อสายบาลานซ์ใหม่"); s.wires={}; s.done.bal=0; s.done.pins=0; setTimeout(function(){ s.bmsDead=false; drawStage2(); },1500); drawBench(); return; }
+      s.plugged=true; s.done.plug=1; say("ok","<b>เสียบปลั๊กแล้ว</b> ต่อไปตรวจ BMS ด้วยโหมดวัดความต่อเนื่องระหว่าง P− กับ B− (คู่มือข้อ 2)"); drawStage2(); };
+    br.onclick=function(){ s.wires={}; s.done.bal=0; s.done.pins=0; drawStage2(); };
+    row.appendChild(bp); row.appendChild(br); c.appendChild(row); return;
+  }
+  if(step==="pp"){ c.innerHTML='<p class="lbl">มิเตอร์โหมด DC V · แตะ P− บนกล่อง BMS แล้วแตะขั้วบวกรวมของแพ็ก (B+ ใช้เป็น P+ ด้วย เพราะเป็นแบบพอร์ตร่วม) ค่าที่ได้ต้องเท่ากับแรงดันรวมที่วัดไว้</p>'; return; }
+  if(step==="pout"){ c.innerHTML='<p class="lbl">'+(s.pplus==null?'แตะขั้วบวกรวมของแพ็ก (B+) เพื่อต่อสาย P+ สีแดงไปที่ปลั๊ก':'แตะขา P+ และ P− ที่ปลั๊กมุมขวาบน เพื่อวัดแรงดันก่อนใช้งาน')+'</p>'; return; }
+}
+// ---------------- stage 3: live test bench (simulated clock) ----------------
+var DEVICES=[
+  {k:"none",n:"ไม่ต่ออะไร",type:"none"},
+  {k:"chg",n:"ชาร์จเจอร์ 14.6 V 5 A",type:"chg",I:5},
+  {k:"led",n:"หลอด LED 10 W",type:"load",P:10},
+  {k:"pump",n:"ปั๊มน้ำ 36 W",type:"load",P:36},
+  {k:"motor",n:"มอเตอร์ 150 W",type:"load",P:150},
+  {k:"inv",n:"อินเวอร์เตอร์ 500 W",type:"load",P:500},
+  {k:"short",n:"⚡ ลัดวงจร P+/P−",type:"short"}
+];
+var CELL_MAX_I=18, R_WIRE=0.012;
+function rC(i){ return G.pack[i].ir/1000*1.6; }
+function ocvT(s){ return s>1 ? 3.40+(s-1)*4 : ocv(s); } // test-stage OCV (polarisation handles the charge-end rise)
+function vCell(i,I){ return ocvT(G.soc[i])+I*rC(i)+G.pol[i]; }
+function finishStage2(){
+  stage(3);
+  G.soc=G.socStart.map(function(x){ return Math.min(x,1); }); G.pol=[0,0,0,0]; G.temp=[25,25,25,25]; G.t=0; G.hist=[]; G.I=0; G.speed=600; G.paused=false;
+  G.dev=DEVICES[0]; G.act=false; G.bms={chg:true,dis:true,state:"ปกติ"}; G.chgDone=false; G.bal=[0,0,0,0];
+  G.ms={full:false,cap:false,scp:false}; G.capRun=null; G.hot=false; G.result={};
+  var w=$("work");
+  w.innerHTML='<p class="lbl">ด่าน 3 ทดสอบใช้งาน เลือกอุปกรณ์ที่จะเสียบปลั๊ก ดูเวลา แรงดัน และการทำงานของ BMS</p>'
+   +'<div class="lcd"><span>เวลาจำลอง</span><b id="clk">00:00:00</b></div><div class="opts" id="spd"></div>'
+   +'<div id="charts" class="cgrid">'+[0,1,2,3].map(function(i){ return '<div class="cbox"><canvas id="ch'+i+'"></canvas><div class="cval" id="cv'+i+'"></div></div>'; }).join("")+'<div class="lbl" id="tax"></div></div>'
+   +'<div class="row2"><div class="lcd" style="flex:1"><span>แพ็ก</span><b id="pv">--</b></div><div class="lcd" style="flex:1"><span>กระแส</span><b id="pi">--</b></div></div>'
+   +'<div class="lcd" style="padding:3px 10px"><span>BMS</span><b id="bst" style="font-size:15px">ปกติ</b></div>'
+   +'<div class="panel"><h3>เสียบอุปกรณ์เข้าปลั๊ก</h3><div class="opts" id="devs"></div>'
+   +'<label style="display:flex;gap:6px;align-items:center;font-size:13.5px"><input type="checkbox" id="actb" style="width:20px;height:20px"> ติดตั้ง Active balancer 1 A เพิ่ม (BMS มีแค่บาลานซ์แบบ passive 30 mA)</label></div>'
+   +'<div class="panel"><h3>ภารกิจ</h3><div class="steps" id="ms"></div><button class="pri" id="fin" disabled>ดูสรุปผล</button></div>';
+  [["60","×60"],["600","×600"],["3600","×3600"],["0","⏸"]].forEach(function(o){ var b=document.createElement("button"); b.textContent=o[1]; b.style.flex="1"; b.style.minWidth="0"; b.style.padding="2px";
+    b.onclick=function(){ if(o[0]==="0") G.paused=!G.paused; else { G.speed=+o[0]; G.paused=false; } markSpd(); }; $("spd").appendChild(b); });
+  DEVICES.forEach(function(d){ var b=document.createElement("button"); b.textContent=d.n+(d.type==="load"?" (~"+(d.P/12.8).toFixed(1)+" A)":""); b.setAttribute("data-dev",d.k);
+    b.onclick=function(){ setDev(d); }; $("devs").appendChild(b); });
+  $("actb").onchange=function(){ G.act=this.checked; say("info", G.act?"<b>ติด Active balancer</b> ย้ายพลังงานจากเซลล์ที่แรงดันสูงสุดไปเซลล์ที่ต่ำสุด ได้สูงสุด 1 A ทำงานตลอดเวลา ทั้งตอนชาร์จ จ่ายไฟ และพัก":"ถอด Active balancer เหลือแค่บาลานซ์ passive 30 mA ของ BMS ซึ่งทำงานเฉพาะตอนชาร์จใกล้เต็ม เผาพลังงานส่วนเกินทิ้งเป็นความร้อน"); };
+  $("fin").onclick=summary;
+  markSpd(); markDev(); markMs();
+  say("info","<b>ประกอบเสร็จ</b> เวลาในสื่อเดินเร็วกว่าจริง (เลือก ×60 ถึง ×3600) ภารกิจ: ชาร์จให้เต็ม · ทดสอบความจุ: จ่ายไฟจนกว่า BMS ตัดที่ 2.2 V (ใช้โหลดไม่เกิน 1C ราว 6 A) · ลองลัดวงจรเพื่อดู BMS ตัดกระแส");
+  G.last=performance.now(); var me=G; requestAnimationFrame(function loop(now){ if(G!==me||G.stage!==3) return; tick(now); requestAnimationFrame(loop); });
+}
+function markSpd(){ Array.prototype.forEach.call($("spd").children,function(b,i){ var v=[60,600,3600][i]; b.setAttribute("aria-pressed", i===3?G.paused:(!G.paused&&G.speed===v)); }); }
+function markDev(){ Array.prototype.forEach.call($("devs").children,function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-dev")===G.dev.k); }); }
+function markMs(){ var L=[["full","ชาร์จจนเต็ม"],["cap","ทดสอบความจุ: จ่ายไฟจากเต็มจน BMS ตัดที่ 2.2 V"],["scp","ลัดวงจรแล้วดู BMS ตัดการจ่ายกระแส"]];
+  $("ms").innerHTML=L.map(function(m,i){ return '<div class="'+(G.ms[m[0]]?"ok":"")+'"><i>'+(G.ms[m[0]]?"✓":(i+1))+'</i>'+m[1]+'</div>'; }).join("");
+  $("fin").disabled=!(G.ms.full&&G.ms.cap); }
+function setDev(d){
+  var prev=G.dev; G.dev=d; markDev();
+  if(prev.type==="short" && d.type!=="short" && G.bms.state.indexOf("ลัดวงจร")>=0){ G.bms.dis=true; G.bms.state="ปกติ"; say("info","<b>เอาตัวลัดวงจรออก</b> BMS รีเซ็ตการป้องกันลัดวงจรเองเมื่อไม่มีโหลดค้าง จ่ายไฟได้อีกครั้ง"); }
+  if(d.type==="chg"){ G.chgDone=false; if(!G.bms.dis && G.bms.state.indexOf("ต่ำ")>=0){ G.bms.dis=true; G.bms.state="ปกติ"; say("info","<b>เสียบชาร์จเจอร์</b> BMS ปลดล็อกการตัดแรงดันต่ำ (รีเซ็ตด้วยการชาร์จ)"); } }
+  if(d.type==="load"){ if(!G.capRun && G.fullNow){ G.capRun={Ah:0,Wh:0,dev:d.n,maxI:0}; G.fullNow=false; } else if(G.capRun){ G.capRun.dev=G.capRun.dev.indexOf(d.n)<0?G.capRun.dev+" + "+d.n:G.capRun.dev; } }
+  if(d.type==="short"){ shortCircuit(); }
+}
+function packE(){ return [0,1,2,3].reduce(function(a,i){ return a+ocvT(G.soc[i])+G.pol[i]; },0); }
+function Rtot(){ return [0,1,2,3].reduce(function(a,i){ return a+rC(i); },0)+R_WIRE; }
+function shortCircuit(){
+  if(!G.bms.dis){ say("info","BMS ตัดการจ่ายอยู่แล้ว ไม่มีกระแสไหล"); return; }
+  var E=packE(), Ipk=E/(Rtot()+0.004);
+  G.hist.push({t:G.t, v:[0,1,2,3].map(function(i){ return vCell(i,-Ipk); }), I:-Ipk});
+  G.bms.dis=false; G.bms.state="ตัด: ลัดวงจร (SCP)"; G.ms.scp=true; markMs();
+  G.spike=Ipk;
+  say("ok","<b>⚡ ลัดวงจร กระแสพุ่งราว "+Math.round(Ipk)+" A</b> BMS ตรวจพบและปิด MOSFET ฝั่งจ่ายภายในไม่ถึง 1 มิลลิวินาที กระแสเหลือ 0 A แรงดันเซลล์ยังอยู่ครบ ถ้าไม่มี BMS กระแสนี้จะทำให้สายไหม้และเซลล์เสียหาย · เลือกอุปกรณ์อื่นเพื่อเอาตัวลัดวงจรออก");
+}
+function tick(now){
+  var real=Math.min(0.1,(now-G.last)/1000); G.last=now; if(G.paused) { draw3(); return; }
+  var simDt=real*G.speed, sub=Math.max(1,Math.ceil(simDt/5)), dt=simDt/sub;
+  for(var n=0;n<sub;n++) step3(dt);
+  draw3();
+}
+function step3(dt){
+  var d=G.dev, I=0, E=packE(), R=Rtot();
+  if(d.type==="chg" && !G.chgDone && G.bms.chg){ I=Math.min(d.I, Math.max(0,(14.6-E)/R)); if(I<0.25){ I=0; G.chgDone=true; G.ms.full=true; G.fullNow=true; markMs(); say("ok","<b>ชาร์จเต็ม</b> แพ็กถึง 14.6 V กระแสลดลงจนเครื่องชาร์จหยุดเอง (CC → CV)"); } }
+  if(d.type==="load" && G.bms.dis){ var disc=E*E-4*R*d.P; I= disc>0 ? -(E-Math.sqrt(disc))/(2*R) : -E/(2*R); }
+  // cell update
+  for(var i=0;i<4;i++){ G.soc[i]+= I*dt/3600/G.pack[i].cap; G.temp[i]+= (I*I*rC(i)-(G.temp[i]-25)*0.12)*dt/140;
+    var rp=I>0 ? 0.01+0.6*clamp((G.soc[i]-0.97)/0.04,0,1) : 0.006, a=1-Math.exp(-dt/240); G.pol[i]+= (I*rp-G.pol[i])*a; }
+  // balancing
+  var v=[0,1,2,3].map(function(i){ return vCell(i,I); }), vmax=Math.max.apply(null,v), vmin=Math.min.apply(null,v), hi=v.indexOf(vmax), lo=v.indexOf(vmin);
+  G.bal=[0,0,0,0];
+  if(I>0){ for(var j=0;j<4;j++){ if(v[j]>BAL_ON && v[j]-vmin>0.01){ G.soc[j]-=BAL_I*dt/3600/G.pack[j].cap; G.bal[j]=1; } } }
+  if(G.act && vmax-vmin>0.01){ var ia=Math.min(1,(vmax-vmin)*20); G.soc[hi]-=ia*dt/3600/G.pack[hi].cap; G.soc[lo]+=0.9*ia*dt/3600/G.pack[lo].cap; G.bal[hi]=G.bal[hi]||2; G.bal[lo]=3; }
+  // protection
+  if(I>0 && vmax>=OV){ G.bms.chg=false; G.bms.state="ตัดชาร์จ: Cell "+(hi+1)+" เกิน 3.75 V"; I=0; say("err","<b>BMS ตัดชาร์จ</b> Cell "+(hi+1)+" ถึง 3.75 V ก่อน ทั้งที่เซลล์อื่นยังไม่เต็ม แสดงว่าเซลล์ไม่สมดุล บาลานซ์ 30 mA ช่วยได้ช้ามาก"); G.ms.full=true; G.fullNow=true; markMs(); }
+  if(!G.bms.chg && vmax<3.55 && G.bms.state.indexOf("ตัดชาร์จ")===0){ G.bms.chg=true; G.bms.state="ปกติ"; }
+  if(I<0 && vmin<=UV){ G.bms.dis=false; G.bms.state="ตัดจ่าย: Cell "+(lo+1)+" ต่ำกว่า 2.2 V"; 
+    if(G.capRun && !G.ms.cap){ G.ms.cap=true; G.result.cap=G.capRun; G.capRun=null; G.result.socEnd=G.soc.map(function(s){ return Math.round(clamp(s,0,1)*100); }); markMs();
+      say("ok","<b>BMS ตัดจ่ายที่ Cell "+(lo+1)+"</b> ทดสอบความจุได้ "+G.result.cap.Ah.toFixed(2)+" Ah · "+G.result.cap.Wh.toFixed(1)+" Wh · SOC ที่เหลือ "+G.result.socEnd.join(" / ")+" % · เสียบชาร์จเจอร์เพื่อรีเซ็ต"); }
+    else say("err","<b>BMS ตัดจ่าย</b> Cell "+(lo+1)+" ต่ำกว่า 2.2 V · เสียบชาร์จเจอร์เพื่อรีเซ็ต"+(G.capRun?"":" (ยังไม่นับเป็นการทดสอบความจุ เพราะไม่ได้เริ่มจากแพ็กเต็ม)"));
+    I=0; }
+  if(-I>=120){ G.bms.dis=false; G.bms.state="ตัด: กระแสเกิน (OCP)"; I=0; }
+  if(G.capRun && I<0){ G.capRun.Ah+=-I*dt/3600; G.capRun.Wh+=-I*(E+I*R)*dt/3600; G.capRun.maxI=Math.max(G.capRun.maxI,-I); }
+  if(I>0 && G.capRun && !G.ms.cap) G.capRun=null; // recharged before finishing: restart test
+  if(I<0) G.Imax=Math.max(G.Imax||0,-I);
+  if(!G.hot && Math.max.apply(null,G.temp)>60){ G.hot=true; mistake("จ่ายกระแสเกินพิกัดเซลล์ ("+G.Imax.toFixed(0)+" A) จนเซลล์ร้อนเกิน 60 °C"); say("err","<b>เซลล์ร้อนเกิน 60 °C</b> กระแส "+G.Imax.toFixed(0)+" A เกินพิกัดเซลล์ 32650 (ราว 3C = 18 A) แม้ BMS รับได้ 40 A แต่ BMS รุ่นนี้ไม่มีเซนเซอร์อุณหภูมิ จึงไม่ตัด ต้องเลือกโหลดให้เหมาะกับเซลล์"); }
+  G.I=I; G.t+=dt;
+  var last=G.hist[G.hist.length-1];
+  if(!last || G.t-last.t>=Math.max(5,G.speed/30)) { G.hist.push({t:G.t, v:[0,1,2,3].map(function(i){ return vCell(i,I); }), I:I}); if(G.hist.length>1500) G.hist=G.hist.filter(function(_,k){ return k%2===0; }); }
+}
+function fmtT(s){ s=Math.floor(s); var h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return (h<10?"0":"")+h+":"+(m<10?"0":"")+m+":"+(x<10?"0":"")+x; }
+function draw3(){
+  var v=[0,1,2,3].map(function(i){ return vCell(i,G.I); });
+  $("clk").textContent=fmtT(G.t); $("pv").textContent=v.reduce(function(a,b){return a+b;},0).toFixed(2)+" V";
+  $("pi").textContent=(G.I>0?"+":"")+G.I.toFixed(G.I!==0&&Math.abs(G.I)<10?2:1)+" A"; $("bst").textContent=G.bms.state; $("bst").style.color=G.bms.state==="ปกติ"?"#9EE6B8":"#FFB4A8";
+  var cols=["#2F5D8A","#C85A17","#2E7D4F","#7B3FBF"], icon=["","⇩ บาลานซ์ passive","⇦ active ส่งออก","⇨ active รับเข้า"], tmax=Math.max(600,G.t);
+  for(var i=0;i<4;i++){
+    $("cv"+i).innerHTML='<b style="color:'+cols[i]+'">Cell '+(i+1)+'</b> <b class="num">'+v[i].toFixed(3)+' V</b><br>SOC '+Math.round(clamp(G.soc[i],0,1)*100)+'% · <span style="color:'+(G.temp[i]>45?"#B3261E":"inherit")+'">'+G.temp[i].toFixed(0)+' °C</span><br><span style="color:#B7791F">'+(icon[G.bal[i]]||"&nbsp;")+'</span>';
+    var cv=$("ch"+i), dpr=Math.min(2,window.devicePixelRatio||1), W=cv.clientWidth, H=cv.clientHeight; cv.width=W*dpr; cv.height=H*dpr;
+    var c=cv.getContext("2d"); c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,W,H);
+    var L=27,T=5,B=H-4,R=W-3; function Y(x){ return B-(clamp(x,2.0,3.9)-2.0)/(3.9-2.0)*(B-T); }
+    c.font="10px Sarabun, sans-serif"; c.textAlign="right"; c.textBaseline="middle";
+    [2.2,3.2,3.75].forEach(function(x){ c.fillStyle="#5B6472"; c.fillText(x.toFixed(2),L-3,Y(x)); c.strokeStyle=x===3.2?"#EFEBE2":"#E8A39B"; c.setLineDash(x===3.2?[]:[3,3]); c.beginPath(); c.moveTo(L,Y(x)); c.lineTo(R,Y(x)); c.stroke(); });
+    c.setLineDash([]); c.strokeStyle=cols[i]; c.lineWidth=2; c.beginPath();
+    G.hist.forEach(function(p,k){ var x=L+(R-L)*p.t/tmax, y=Y(p.v[i]); if(k) c.lineTo(x,y); else c.moveTo(x,y); });
+    if(G.hist.length) c.lineTo(L+(R-L)*G.t/tmax, Y(v[i])); c.stroke();
+  }
+  $("tax").textContent="แกนเวลา 0 ถึง "+fmtT(tmax)+" · เส้นประแดง = จุดตัด BMS 3.75 / 2.2 V";
+}
+function summary(){
+  var cap=G.result.cap, pct=Math.min(100,cap.Ah/CAP*100), score=pct-6*G.errors, grade=score>=90?"A":score>=80?"B":score>=70?"C":score>=60?"D":"F";
+  var bal={ok:"ปรับสมดุลครบตามใบงาน",skip:"ข้ามการปรับสมดุล"}[G.balance]||"-";
+  var h='<div class="big">เกรด '+grade+'</div><p style="margin:0">ความจุที่วัดได้ <b>'+cap.Ah.toFixed(2)+' Ah · '+cap.Wh.toFixed(1)+' Wh</b> ('+pct.toFixed(0)+'% ของ '+CAP.toFixed(1)+' Ah) · ผิด '+G.errors+' ครั้ง</p>'
+   +'<ul><li>โหลดที่ใช้ทดสอบ: '+cap.dev+' (สูงสุด '+cap.maxI.toFixed(1)+' A'+(cap.maxI>CAP*1.05?' เกิน 1C แรงดันตกมาก BMS จะตัดเร็ว ความจุที่วัดได้ต่ำกว่าจริง':'')+')</li><li>การปรับสมดุล: '+bal+(G.act?' · ติด Active balancer':'')+'</li><li>SOC ที่เหลือตอน BMS ตัด '+G.result.socEnd.join(" / ")+' % (ยิ่งเหลือไม่เท่ากัน ยิ่งเสียความจุ)</li><li>ทดสอบลัดวงจร: '+(G.ms.scp?'ทำแล้ว BMS ตัดได้':'ยังไม่ได้ทำ')+'</li><li>เวลาจำลองทั้งหมด '+fmtT(G.t)+'</li></ul>';
+  if(G.mistakes.length) h+='<p style="margin:0"><b>จุดที่ควรทบทวน</b></p><ul>'+G.mistakes.map(function(m){ return "<li>"+m+"</li>"; }).join("")+'</ul>';
+  h+='<p style="margin:0;font-size:13px;color:#5B6472">ค่าตั้งต้นในสื่อ: เซลล์ 6,000 mAh พิกัด 3C · BMS Daly 4S 40A ตัด 3.75 / 2.2 V บาลานซ์ passive ราว 30 mA · ชาร์จ 14.6 V · ตาราง SOC จากใบงาน 2.1</p><p style="margin:0;font-size:13px;font-weight:600">จัดทำโดย หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี</p>';
+  $("sumB").innerHTML=h; $("sheet").hidden=false; G.paused=true;
+}
+
+function reset(){
+  G={errors:0, mistakes:[], stage:1, cells:makeCells(), pack:null, socStart:null, balance:null};
+  $("errOut").textContent="0"; $("errOut").className=""; $("sheet").hidden=true;
+  renderStage1();
+  say("info","<b>ด่าน 1 คัดเซลล์</b> มีเซลล์ 8 ก้อน บางก้อนไม่ควรใช้ ตรวจทุกก้อนให้ครบ 3 อย่าง แล้วเลือก 4 ก้อน");
+}
+$("restart").onclick=reset; $("back").onclick=function(){ $("sheet").hidden=true; if(G.stage===3){ G.paused=false; markSpd(); } }; $("again").onclick=reset;
+
+reset();
+window.__pk=function(){ return G; };
+})();
+</script>
+</body>
+</html>

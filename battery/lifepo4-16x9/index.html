@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แบตเตอรี่ LiFePO₄ ผลิตไฟฟ้าอย่างไร (16:9)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* 16:9 landscape version (projector / PowerPoint): cell view left, numbers, controls and tabs right; the frame scales with the window. Was: one phone screen. Cut-away of one cell: copper foil + graphite layers (−), porous separator, LiFePO4 crystal on aluminium foil (+); lithium ions hop between the two "parking lots" while electrons take the outer wire. Numbers, mode buttons, then tabs (reactions / voltage curve / principle / quiz). Same family look as the lead-acid media. */
+:root{
+  --paper:#F7F5F0; --surface:#ffffff; --ink:#16233A; --muted:#5B6472; --line:#D9D4C7; --soft:#EFEBE2;
+  --accent:#C85A17; --blue:#2F5D8A; --good:#2E7D4F; --bad:#B3261E; --warn:#B7791F;
+  --font-display:"Kanit",system-ui,sans-serif; --font-body:"Sarabun",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);line-height:1.35;overflow:hidden;display:grid;place-items:center;
+  --fw:min(100vw,177.78vh); font-size:calc(var(--fw)*0.0125)}
+.app{width:var(--fw);height:calc(var(--fw)*0.5625);padding:1.3em 1.6em 0.8em;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:1.4em;row-gap:0.6em}
+.app > h1{grid-column:1/-1}
+.left{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:0.5em;min-height:0}
+.right{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:0.5em;min-height:0}
+.app > .credit{grid-column:1/-1}
+h1{font-family:var(--font-display);font-weight:600;font-size:1.55em;line-height:1.2;margin:0}
+h1 small{display:block;font-family:var(--font-body);font-weight:500;font-size:0.6em;color:var(--muted)}
+.stage{flex:1 1 0;min-height:0;position:relative}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+.nums{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.num{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px 4px;text-align:center}
+.num small{display:block;font-size:0.8em;color:var(--muted)}
+.num b{font-family:var(--font-display);font-weight:500;font-size:1.3em;font-variant-numeric:tabular-nums}
+.row{flex:none;display:flex;align-items:center;gap:10px}
+.row label{font-weight:600;white-space:nowrap;font-size:1em}
+.row input{flex:1;min-width:0;accent-color:var(--accent);height:1.8em}
+.row output{font-variant-numeric:tabular-nums;font-weight:600;min-width:3em;text-align:right;font-size:1em}
+.btns{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.btns2{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+button{font:inherit;font-weight:500;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px;cursor:pointer;min-height:2.7em;line-height:1.2;font-size:0.95em}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btns2 button{min-height:2.2em;font-size:0.9em}
+.tabs{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;border-bottom:1px solid var(--line)}
+.tabs button{border:none;border-bottom:3px solid transparent;border-radius:0;background:none;min-height:2.2em;font-weight:600;color:var(--muted);padding:2px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);background:none}
+.panel{flex:1 1 0;min-height:0;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:0.5em 0.8em;font-size:0.95em}
+.panel[hidden]{display:none}
+#p1{padding:4px}
+#curve{display:block;width:100%;height:100%;min-height:90px}
+.rx{margin:0 0 6px}
+.rx b{font-family:var(--font-display);font-weight:500;color:var(--blue)}
+.rxl{margin:0;font-size:0.85em;color:var(--muted)}
+.eq{font-variant-numeric:tabular-nums;background:var(--soft);border-radius:6px;padding:3px 8px;margin:2px 0 4px;font-size:1em}
+.eq.on{background:#FFF3D6;outline:2px solid var(--warn)}
+.panel ol{margin:0;padding-left:20px}
+.panel li{margin-bottom:3px}
+.q p{font-weight:600;margin:0 0 6px}
+.opts{display:flex;flex-direction:column;gap:5px}
+.opts button{text-align:left;padding:5px 10px;min-height:2.4em}
+.opts button.right{border-color:var(--good);border-width:2px}
+.opts button.wrong{border-color:var(--bad);opacity:.7}
+.fbq{margin-top:5px;color:var(--muted);font-size:0.95em;min-height:1.3em}
+.qnav{display:flex;justify-content:space-between;align-items:center;margin-top:4px;color:var(--muted);font-size:0.9em}
+.qnav button{min-height:2.2em;padding:2px 12px}
+.msg{flex:none;font-size:0.95em;min-height:2.8em;color:var(--muted)}
+.msg b{color:var(--ink)}
+.credit{flex:none;margin:0;text-align:center;font-size:0.8em;color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="app">
+  <h1>แบตเตอรี่ LiFePO₄ ผลิตไฟฟ้าอย่างไร<small>ลิเทียมไอรอนฟอสเฟต · ภาพตัด 1 เซลล์ 3.2 V · แพ็ก 12.8 V = 4 เซลล์</small></h1>
+  <div class="left">
+  <div class="stage"><canvas id="cv" role="img" aria-label="ภาพตัดเซลล์ LiFePO4 ขั้วลบกราไฟต์บนแผ่นทองแดง แผ่นกั้น ขั้วบวก LiFePO4 บนแผ่นอะลูมิเนียม ลิเทียมไอออนเคลื่อนที่ระหว่างขั้ว และวงจรภายนอก"></canvas></div>
+  <div class="nums">
+    <div class="num"><small>แรงดันเซลล์</small><b id="nV">0</b></div>
+    <div class="num"><small>แพ็ก 4 เซลล์</small><b id="nB">0</b></div>
+    <div class="num"><small>กระแส</small><b id="nI">0</b></div>
+    <div class="num"><small>ประจุ (SOC)</small><b id="nS">0</b></div>
+  </div>
+  </div>
+  <div class="right">
+  <div class="btns" role="group" aria-label="ต่อวงจร">
+    <button id="mOpen" aria-pressed="true">เปิดวงจร</button>
+    <button id="mDis" aria-pressed="false">ต่อหลอดไฟ<br><small>คายประจุ</small></button>
+    <button id="mChg" aria-pressed="false">ต่อเครื่องชาร์จ<br><small>อัดประจุ</small></button>
+  </div>
+  <div class="row"><label for="soc">ปรับประจุเริ่มต้น</label><input id="soc" type="range" min="0" max="100" step="1" value="100"><output id="socOut">100%</output></div>
+  <div class="btns2">
+    <button id="tLbl" aria-pressed="true">แสดงชื่อส่วนประกอบ</button>
+    <button id="tCur" aria-pressed="false">แสดงทิศกระแส</button>
+    <button id="tPause" aria-pressed="false">หยุดภาพ</button>
+  </div>
+  <div class="msg" id="msg" aria-live="polite"></div>
+  <div class="tabs" role="tablist" aria-label="หัวข้อ">
+    <button role="tab" id="t0" aria-selected="true" aria-controls="p0">ปฏิกิริยา</button>
+    <button role="tab" id="t1" aria-selected="false" aria-controls="p1">กราฟแรงดัน</button>
+    <button role="tab" id="t2" aria-selected="false" aria-controls="p2">หลักการ</button>
+    <button role="tab" id="t3" aria-selected="false" aria-controls="p3">ทดสอบ</button>
+  </div>
+  <section class="panel" id="p0" role="tabpanel" aria-labelledby="t0"></section>
+  <section class="panel" id="p1" role="tabpanel" aria-labelledby="t1" hidden><canvas id="curve" role="img" aria-label="กราฟแรงดันเซลล์ LiFePO4 เทียบกับระดับประจุ แสดงช่วงแรงดันแบนราบ"></canvas></section>
+  <section class="panel" id="p2" role="tabpanel" aria-labelledby="t2" hidden>
+    <ol>
+      <li><b>ขั้วลบ</b>เป็นกราไฟต์ (คาร์บอนเรียงเป็นชั้น) เคลือบบนแผ่นทองแดง <b>ขั้วบวก</b>เป็นผลึก LiFePO₄ เคลือบบนแผ่นอะลูมิเนียม คั่นกลางด้วย<b>แผ่นกั้น</b>พลาสติกรูพรุน และแช่ใน<b>อิเล็กโทรไลต์</b> (เกลือ LiPF₆ ละลายในตัวทำละลายอินทรีย์ ไม่มีน้ำ เพราะน้ำแตกตัวที่แรงดันเกิน 1.23 V)</li>
+      <li>ลิเทียมไม่ได้ละลายหายไปไหน แต่<b>เข้าไปแทรก</b>อยู่ในช่องว่างของขั้ว เหมือนรถจอดในลานจอด ชาร์จคือย้ายรถไปจอดฝั่งกราไฟต์ ใช้งานคือย้ายกลับฝั่ง LiFePO₄ จึงเรียกว่าแบตแบบ <b>"เก้าอี้โยก"</b> (rocking chair)</li>
+      <li>ขณะคายประจุ ลิเทียมในกราไฟต์ปล่อยอิเล็กตรอน กลายเป็น Li⁺ เดินผ่านอิเล็กโทรไลต์และรูของแผ่นกั้นไปฝั่งบวก ส่วน<b>อิเล็กตรอนผ่านแผ่นกั้นไม่ได้</b> ต้องอ้อมไปทางสายไฟภายนอก จึงได้กระแสไฟฟ้ามาใช้งาน</li>
+      <li>ที่ขั้วบวก เหล็กรับอิเล็กตรอนเปลี่ยนจาก Fe³⁺ เป็น Fe²⁺ แล้ว Li⁺ เข้าไปจอดในผลึก FePO₄ กลายเป็น LiFePO₄</li>
+      <li>แรงดันราว 3.2 V มาจากความต่างของพลังงานลิเทียมในสองที่จอด กราฟแรงดัน<b>แบนมาก</b> (3.2 ถึง 3.3 V เกือบตลอดช่วง) จึงบอก SOC จากแรงดันได้ยาก BMS ต้องนับประจุที่เข้าออก (coulomb counting) ช่วยด้วย</li>
+      <li>ความเข้มข้นของอิเล็กโทรไลต์<b>ไม่เปลี่ยน</b> เพราะ Li⁺ ออกฝั่งหนึ่งก็เข้าอีกฝั่งเท่ากัน ต่างจากแบตตะกั่วกรดที่ใช้ไฮโดรมิเตอร์วัดได้</li>
+      <li>ต้องอยู่ในช่วง 2.5 ถึง 3.65 V ชาร์จเกินหรือชาร์จตอนอุณหภูมิต่ำกว่า 0 °C ลิเทียมจะเกาะเป็นโลหะบนผิวกราไฟต์ (lithium plating) โตเป็นเข็มทะลุแผ่นกั้นจนลัดวงจรภายในได้ คายประจุจนต่ำเกินไปทำให้แผ่นทองแดงละลาย</li>
+      <li>LiFePO₄ ปลอดภัยกว่าลิเทียมสูตรอื่น เพราะพันธะ P–O แข็งแรง ยึดออกซิเจนไว้ไม่ปล่อยออกมาเลี้ยงไฟเมื่อร้อน แต่ยังต้องมี BMS ควบคุมแรงดัน กระแส และอุณหภูมิ</li>
+    </ol>
+  </section>
+  <section class="panel" id="p3" role="tabpanel" aria-labelledby="t3" hidden><div class="q" id="quiz"></div></section>
+  </div>
+  <p class="credit">จัดทำโดย หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี</p>
+</main>
+<script>
+(function(){
+"use strict";
+function $(id){ return document.getElementById(id); }
+function clamp(v,a,b){ return v<a?a:v>b?b:v; }
+var TAU=Math.PI*2;
+var C={ink:"#16233A",muted:"#5B6472",bad:"#B3261E",li:"#7B3FBF",e:"#E0A100",cu:"#C27C45",al:"#A9B1BA",gr:"#4B5563",lfp:"#5E8C7A",elyte:"rgba(244,226,170,.35)"};
+
+// ---------- cell model ----------
+// OCV vs SOC from the course worksheet (resting voltage)
+var OCV=[[0,2.50],[0.10,3.00],[0.20,3.20],[0.30,3.22],[0.40,3.25],[0.50,3.26],[0.60,3.27],[0.70,3.30],[0.80,3.32],[0.90,3.35],[1.00,3.40]];
+function ocv(s){ s=clamp(s,0,1); for(var i=1;i<OCV.length;i++){ if(s<=OCV[i][0]){ var a=OCV[i-1],b=OCV[i]; return a[1]+(b[1]-a[1])*(s-a[0])/(b[0]-a[0]); } } return 3.40; }
+var NSLOT=24, I_DIS=3, I_CHG=3, RATE=1/40;
+var st={mode:"open", soc:1, I:0, V:3.40, lbl:true, cur:false, pause:false, cv:false, done:false, cut:false, elec:[], hist:[]};
+function vUnder(I){
+  if(I<0) return ocv(st.soc)-0.05*(-I/I_DIS)-(st.soc<0.12?(0.12-st.soc)*4.5:0);
+  if(I>0) return ocv(st.soc)+0.06*(I/I_CHG)+(st.soc>0.93?(st.soc-0.93)*3.6:0);
+  return ocv(st.soc);
+}
+function update(dt){
+  var I=0; st.cut=false;
+  if(st.mode==="dis" && !st.done){ I=-I_DIS; if(vUnder(I)<=2.5){ I=0; st.done=true; } else st.soc=Math.max(0,st.soc-RATE*dt); }
+  if(st.mode==="chg" && !st.done){
+    I=I_CHG;
+    if(vUnder(I)>=3.65){ st.cv=true; }
+    if(st.cv){ I=I_CHG*clamp((1.0-st.soc)/0.03,0,1); if(I<0.15){ I=0; st.done=true; } }
+    st.soc=Math.min(1,st.soc+RATE*dt*(I/I_CHG));
+  }
+  st.I=I; st.V=st.cv&&I>0?3.65:vUnder(I);
+  if(st.mode!=="open" && st.hist.length===0 || (st.hist.length && Math.abs(st.hist[st.hist.length-1][0]-st.soc)>0.004)) st.hist.push([st.soc,st.V]);
+  if(st.hist.length>400) st.hist.shift();
+}
+
+// ---------- lithium "parking" tokens ----------
+// slots: neg[0..23] in graphite gaps, pos[0..23] in the olivine crystal. toks: {at:"n"|"p"|"m", slot, x,y, tx,ty, to}
+var toks=[], negFill=[], posFill=[];
+function layoutTokens(){
+  negFill=[]; posFill=[]; for(var i=0;i<NSLOT;i++){ negFill.push(-1); posFill.push(-1); }
+  toks=[]; var nN=Math.round(st.soc*NSLOT);
+  for(var k=0;k<NSLOT;k++){
+    var t={id:k};
+    if(k<nN){ t.at="n"; t.slot=pickSlot(negFill,true); negFill[t.slot]=k; var p=slotXY("n",t.slot); t.x=p[0]; t.y=p[1]; }
+    else { t.at="p"; t.slot=pickSlot(posFill,true); posFill[t.slot]=k; var q=slotXY("p",t.slot); t.x=q[0]; t.y=q[1]; }
+    toks.push(t);
+  }
+}
+// fill slots nearest the separator first when arriving, leave from nearest the separator first (like a real electrode front)
+function pickSlot(arr,empty){ var cols=4, best=-1, bestScore=1e9; for(var i=0;i<arr.length;i++){ if((arr[i]===-1)!==empty) continue; var col=i%cols, sc=(empty?0:0)+Math.random()*1.2+(arr===negFill?(cols-1-col):col); if(sc<bestScore){ bestScore=sc; best=i; } } return best; }
+function slotXY(side,i){ var g=G, cols=4, rows=6, col=i%cols, row=Math.floor(i/cols);
+  if(side==="n"){ var x0=g.gx0, x1=g.gx1; return [x0+(x1-x0)*(col+0.5)/cols, g.ly0+(g.ly1-g.ly0)*(row+0.5)/rows]; }
+  var a0=g.px0, a1=g.px1; return [a0+(a1-a0)*(col+0.5)/cols, g.ly0+(g.ly1-g.ly0)*(row+0.5)/rows]; }
+function negCount(){ return toks.filter(function(t){ return t.at==="n"||(t.at==="m"&&t.to==="n"); }).length; }
+function transfer(){
+  var target=Math.round(st.soc*NSLOT), n=negCount();
+  if(n>target){ // discharge: one Li leaves graphite
+    var si=pickSlot(negFill,false); if(si<0) return; var t=toks[negFill[si]]; negFill[si]=-1;
+    var d=pickSlot(posFill,true); posFill[d]=t.id; t.at="m"; t.to="p"; t.slot=d; var q=slotXY("p",d); t.tx=q[0]; t.ty=q[1]; t.hop=0; t.mid=G.sepX+(Math.random()-0.5)*G.sepW*0.4;
+    st.elec.push({s:0,dir:1});
+  } else if(n<target){ // charge: one Li pushed back into graphite
+    var sp=pickSlot(posFill,false); if(sp<0) return; var u=toks[posFill[sp]]; posFill[sp]=-1;
+    var dn=pickSlot(negFill,true); negFill[dn]=u.id; u.at="m"; u.to="n"; u.slot=dn; var p=slotXY("n",dn); u.tx=p[0]; u.ty=p[1]; u.hop=0; u.mid=G.sepX+(Math.random()-0.5)*G.sepW*0.4;
+    st.elec.push({s:G.len,dir:-1});
+  }
+}
+function moveTokens(dt){
+  var sp=Math.max(60,W*0.30)*dt;
+  toks.forEach(function(t){ if(t.at!=="m") return; var dx=t.tx-t.x, dy=t.ty-t.y, d=Math.hypot(dx,dy);
+    if(d<=sp){ t.x=t.tx; t.y=t.ty; t.at=t.to; return; }
+    t.x+=dx/d*sp; t.y+=dy/d*sp+(Math.random()-0.5)*0.8; });
+  var es=Math.max(80,G.len*0.6)*dt;
+  st.elec=st.elec.filter(function(e){ e.s+=e.dir*es; return e.s>=0&&e.s<=G.len; });
+}
+
+// ---------- drawing ----------
+var cv=$("cv"), c=cv.getContext("2d"), W=0,H=0,DPR=1,Z=1, G={};
+function resize(){ DPR=Math.min(2,window.devicePixelRatio||1); Z=zoom(); cv.width=Math.round(cv.clientWidth*DPR); cv.height=Math.round(cv.clientHeight*DPR); W=cv.clientWidth/Z; H=cv.clientHeight/Z; geom(); layoutTokens(); drawCurve(); }
+function zoom(){ return Math.max(0.6,document.querySelector(".app").clientWidth/1100); }
+function geom(){
+  var jx0=W*0.04, jx1=W*0.96, jy0=Math.max(48,H*0.27), jy1=H-4, cw=jx1-jx0;
+  var foil=Math.max(6,cw*0.025), sepW=Math.max(10,cw*0.07);
+  G={jx0:jx0,jx1:jx1,jy0:jy0,jy1:jy1, wy:Math.max(16,H*0.08), sepW:sepW, sepX:W/2};
+  G.cuX=jx0+cw*0.05; G.alX=jx1-cw*0.05-foil; G.foil=foil;
+  G.gx0=G.cuX+foil+2; G.gx1=W/2-sepW/2-3; G.px0=W/2+sepW/2+3; G.px1=G.alX-2;
+  G.ly0=jy0+(jy1-jy0)*0.16; G.ly1=jy0+(jy1-jy0)*0.71;
+  G.nTerm=G.cuX+foil/2; G.pTerm=G.alX+foil/2;
+  G.path=[[G.nTerm,jy0],[G.nTerm,G.wy],[G.pTerm,G.wy],[G.pTerm,jy0]];
+  var L=0; G.seg=[]; for(var i=1;i<G.path.length;i++){ var d=Math.hypot(G.path[i][0]-G.path[i-1][0],G.path[i][1]-G.path[i-1][1]); G.seg.push(d); L+=d; } G.len=L;
+}
+function along(s){ s=clamp(s,0,G.len); for(var i=0;i<G.seg.length;i++){ if(s<=G.seg[i]){ var a=G.path[i],b=G.path[i+1],k=s/G.seg[i]; return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]; } s-=G.seg[i]; } return G.path[G.path.length-1]; }
+window.addEventListener("resize",resize);
+function text(t,x,y,size,col,align,weight){ c.font=(weight||500)+" "+size+"px Sarabun, sans-serif"; c.fillStyle=col; c.textAlign=align||"center"; c.textBaseline="middle"; c.fillText(t,x,y); }
+function arrowHead(x,y,ang,col,sz){ c.fillStyle=col; c.beginPath(); c.moveTo(x+Math.cos(ang)*sz,y+Math.sin(ang)*sz); c.lineTo(x+Math.cos(ang+2.5)*sz,y+Math.sin(ang+2.5)*sz); c.lineTo(x+Math.cos(ang-2.5)*sz,y+Math.sin(ang-2.5)*sz); c.closePath(); c.fill(); }
+function draw(){
+  c.setTransform(DPR*Z,0,0,DPR*Z,0,0); c.clearRect(0,0,W,H);
+  var g=G;
+  // case + electrolyte
+  c.fillStyle="#FBF6E6"; c.strokeStyle=C.ink; c.lineWidth=2; c.beginPath(); if(c.roundRect) c.roundRect(g.jx0,g.jy0,g.jx1-g.jx0,g.jy1-g.jy0,10); else c.rect(g.jx0,g.jy0,g.jx1-g.jx0,g.jy1-g.jy0); c.fill(); c.stroke();
+  // graphite layers
+  var rows=6;
+  c.strokeStyle=C.gr; c.lineWidth=2.2;
+  for(var r=0;r<=rows;r++){ var y=g.ly0+(g.ly1-g.ly0)*r/rows; c.beginPath(); for(var x=g.gx0;x<=g.gx1;x+=8){ var yy=y+((x/8)%2?1.5:-1.5); if(x===g.gx0) c.moveTo(x,yy); else c.lineTo(x,yy); } c.stroke(); }
+  // LiFePO4 crystal: FePO4 units in a grid; empty sites drawn as small rings
+  for(var i=0;i<NSLOT;i++){ var p=slotXY("p",i), cw=(g.px1-g.px0)/4, chh=(g.ly1-g.ly0)/6;
+    c.fillStyle="rgba(94,140,122,.20)"; c.strokeStyle=C.lfp; c.lineWidth=1.2;
+    c.beginPath(); c.moveTo(p[0],p[1]-chh*0.46); c.lineTo(p[0]+cw*0.46,p[1]); c.lineTo(p[0],p[1]+chh*0.46); c.lineTo(p[0]-cw*0.46,p[1]); c.closePath(); c.fill(); c.stroke();
+    if(posFill[i]===-1){ c.strokeStyle="rgba(123,63,191,.45)"; c.setLineDash([2,2]); c.beginPath(); c.arc(p[0],p[1],4.5,0,TAU); c.stroke(); c.setLineDash([]); }
+  }
+  for(var j=0;j<NSLOT;j++){ if(negFill[j]!==-1) continue; var q=slotXY("n",j); c.strokeStyle="rgba(123,63,191,.45)"; c.setLineDash([2,2]); c.beginPath(); c.arc(q[0],q[1],4.5,0,TAU); c.stroke(); c.setLineDash([]); }
+  // separator
+  c.fillStyle="rgba(255,255,255,.85)"; c.fillRect(g.sepX-g.sepW/2,g.ly0-6,g.sepW,g.ly1-g.ly0+12);
+  c.fillStyle="rgba(91,100,114,.35)"; for(var yy=g.ly0-3;yy<g.ly1+6;yy+=7){ for(var xx=g.sepX-g.sepW/2+2;xx<g.sepX+g.sepW/2-1;xx+=5){ if(((xx*7+yy*3)|0)%3) c.fillRect(xx,yy,2.5,2.5); } }
+  c.strokeStyle=C.muted; c.lineWidth=1; c.strokeRect(g.sepX-g.sepW/2,g.ly0-6,g.sepW,g.ly1-g.ly0+12);
+  // foils + tabs
+  c.fillStyle=C.cu; c.fillRect(g.cuX,g.ly0-8,g.foil,g.ly1-g.ly0+16); c.fillRect(g.cuX,g.jy0-12,g.foil,g.ly0-g.jy0+4);
+  c.fillStyle=C.al; c.fillRect(g.alX,g.ly0-8,g.foil,g.ly1-g.ly0+16); c.fillRect(g.alX,g.jy0-12,g.foil,g.ly0-g.jy0+4);
+  // lithium
+  toks.forEach(function(t){ var moving=t.at==="m"; c.fillStyle=C.li; c.beginPath(); c.arc(t.x,t.y,moving?5:4.5,0,TAU); c.fill();
+    if(moving){ text("+",t.x+7,t.y-6,10,C.li,"center",700); } });
+  // labels
+  if(st.lbl){
+    var ly=g.ly1+15, cx=(g.gx0+g.gx1)/2, px=(g.px0+g.px1)/2;
+    var big=g.jy1-g.ly1>58;
+    text("ขั้วลบ (−) กราไฟต์",cx,ly,11.5,C.ink,"center",600); text("ขั้วบวก (+) LiFePO₄",px,ly,11.5,C.ink,"center",600);
+    if(big){ text("บนแผ่นทองแดง",cx,ly+13,10.5,C.muted); text("บนแผ่นอะลูมิเนียม",px,ly+13,10.5,C.muted); text("แผ่นกั้น",g.sepX,ly+6,10,C.muted); text("อิเล็กโทรไลต์ LiPF₆ (ไม่มีน้ำ)",W/2,g.jy1-9,10.5,C.muted); }
+  }
+  // outer circuit
+  var wy=g.wy, mx=W/2;
+  c.strokeStyle=st.mode==="open"?C.muted:C.ink; c.lineWidth=2.5;
+  c.beginPath(); c.moveTo(g.nTerm,g.jy0-12); c.lineTo(g.nTerm,wy); c.lineTo(mx-34,wy); c.moveTo(mx+34,wy); c.lineTo(g.pTerm,wy); c.lineTo(g.pTerm,g.jy0-12); c.stroke();
+  if(st.mode==="open"){
+    c.beginPath(); c.moveTo(mx-34,wy); c.lineTo(mx-6,wy-14); c.stroke(); c.fillStyle=C.ink; c.beginPath(); c.arc(mx-34,wy,3,0,TAU); c.arc(mx+34,wy,3,0,TAU); c.fill();
+    c.beginPath(); c.moveTo(mx+6,wy); c.lineTo(mx+34,wy); c.stroke(); text("สวิตช์เปิด ไม่มีกระแส",mx,wy+16,11,C.muted);
+  } else if(st.mode==="dis"){
+    var on=st.I<0;
+    c.beginPath(); c.moveTo(mx-34,wy); c.lineTo(mx-14,wy); c.moveTo(mx+14,wy); c.lineTo(mx+34,wy); c.stroke();
+    if(on){ var gr=c.createRadialGradient(mx,wy,2,mx,wy,30); gr.addColorStop(0,"rgba(255,210,80,.8)"); gr.addColorStop(1,"rgba(255,210,80,0)"); c.fillStyle=gr; c.beginPath(); c.arc(mx,wy,30,0,TAU); c.fill(); }
+    c.fillStyle=on?"#FFE08A":"#fff"; c.strokeStyle=C.ink; c.lineWidth=1.5; c.beginPath(); c.arc(mx,wy,13,0,TAU); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(mx-7,wy-7); c.lineTo(mx+7,wy+7); c.moveTo(mx+7,wy-7); c.lineTo(mx-7,wy+7); c.stroke();
+    text(on?"หลอดไฟ":"ตัดที่ 2.5 V หลอดดับ",mx+18,wy+18,11,C.ink,"left");
+  } else {
+    c.fillStyle="#E9E5DB"; c.strokeStyle=C.ink; c.lineWidth=1.5; c.fillRect(mx-34,wy-13,68,26); c.strokeRect(mx-34,wy-13,68,26);
+    text("ชาร์จ 3.65 V",mx,wy,10.5,C.ink,"center",600); text("−",mx-28,wy-20,13,C.ink); text("+",mx+28,wy-20,13,C.ink);
+  }
+  text("−",g.nTerm-12,g.jy0-8,15,C.ink,"center",600); text("+",g.pTerm+12,g.jy0-8,15,C.bad,"center",600);
+  st.elec.forEach(function(e){ var p=along(e.s); c.fillStyle=C.e; c.beginPath(); c.arc(p[0],p[1],3.2,0,TAU); c.fill(); });
+  if(st.I!==0){
+    text("e⁻ "+(st.I<0?"ออก ↑":"เข้า ↓"),g.nTerm+8,(g.wy+g.jy0)/2+4,10.5,"#9A6B00","left",600);
+    text(st.I<0?"Li⁺ ไปฝั่งบวก →":"← Li⁺ กลับฝั่งลบ",g.jx1-8,g.jy0+(g.ly0-g.jy0)*0.5,10.5,C.li,"right",600);
+    if(st.cur){ var a=st.I<0?Math.PI:0, y=wy+36; c.strokeStyle=C.bad; c.lineWidth=2; c.beginPath(); c.moveTo(mx-60,y); c.lineTo(mx+60,y); c.stroke(); arrowHead(st.I<0?mx-60:mx+60,y,a,C.bad,7); text("กระแส I (ทิศตรงข้าม e⁻)",mx,y+11,10.5,C.bad); }
+  }
+  // legend
+  var lx=g.cuX+g.foil+6, ly2=g.jy0+(g.ly0-g.jy0)*0.5;
+  [[C.li,"Li / Li⁺"],[C.e,"e⁻"]].forEach(function(l,i){ var x=lx+i*62; c.fillStyle=l[0]; c.beginPath(); c.arc(x+4,ly2,3.8,0,TAU); c.fill(); text(l[1],x+11,ly2,10.5,C.ink,"left"); });
+}
+
+// voltage curve tab
+var gv=$("curve"), gc=gv.getContext("2d");
+function drawCurve(){
+  if($("p1").hidden) return; var dpr=Math.min(2,window.devicePixelRatio||1), z=zoom(), w=gv.clientWidth/z, h=gv.clientHeight/z; if(!w||!h) return;
+  gv.width=Math.round(gv.clientWidth*dpr); gv.height=Math.round(gv.clientHeight*dpr); gc.setTransform(dpr*z,0,0,dpr*z,0,0); gc.clearRect(0,0,w,h);
+  var L=34,T=8,R=w-8,B=h-18; function X(s){ return L+(R-L)*s; } function Y(v){ return B-(v-2.4)/(3.8-2.4)*(B-T); }
+  gc.font="10.5px Sarabun, sans-serif"; gc.textBaseline="middle";
+  [2.5,3.0,3.2,3.4,3.65].forEach(function(v){ gc.fillStyle=C.muted; gc.textAlign="right"; gc.fillText(v.toFixed(2),L-4,Y(v)); gc.strokeStyle=v===2.5||v===3.65?"rgba(179,38,30,.5)":"#EFEBE2"; gc.beginPath(); gc.moveTo(L,Y(v)); gc.lineTo(R,Y(v)); gc.stroke(); });
+  gc.fillStyle="rgba(94,140,122,.12)"; gc.fillRect(X(0.2),Y(3.36),X(0.9)-X(0.2),Y(3.18)-Y(3.36));
+  gc.fillStyle=C.lfp; gc.textAlign="center"; gc.fillText("ช่วงแบน 3.2–3.35 V (SOC 20–90%)",X(0.55),Y(3.36)-8);
+  gc.strokeStyle=C.ink; gc.lineWidth=2; gc.beginPath(); for(var s=0;s<=1.0001;s+=0.01){ var x=X(s),y=Y(ocv(s)); if(s===0) gc.moveTo(x,y); else gc.lineTo(x,y); } gc.stroke();
+  if(st.hist.length>1){ gc.strokeStyle=st.I>=0&&st.mode==="chg"?C.bad:C.blue||"#2F5D8A"; gc.strokeStyle=st.mode==="chg"?"#B3261E":"#2F5D8A"; gc.lineWidth=1.6; gc.beginPath(); st.hist.forEach(function(p,k){ var x=X(p[0]),y=Y(p[1]); if(k) gc.lineTo(x,y); else gc.moveTo(x,y); }); gc.stroke(); }
+  gc.fillStyle=C.accent||"#C85A17"; gc.fillStyle="#C85A17"; gc.beginPath(); gc.arc(X(st.soc),Y(st.V),5,0,TAU); gc.fill();
+  gc.fillStyle=C.muted; gc.textAlign="left"; gc.fillText("SOC 0% → 100%",L+2,h-7); gc.textAlign="right"; gc.fillText("ดำ = แรงดันพัก · สี = ขณะ"+(st.mode==="chg"?"ชาร์จ":st.mode==="dis"?"จ่ายไฟ":"พัก"),R,h-7);
+}
+
+// ---------- UI ----------
+function nums(){
+  $("nV").textContent=st.V.toFixed(2)+" V"; $("nB").textContent=(st.V*4).toFixed(1)+" V"; $("nI").textContent=(st.I>0?"+":"")+st.I.toFixed(1)+" A"; $("nS").textContent=Math.round(st.soc*100)+"%";
+  if(document.activeElement!==$("soc")){ $("soc").value=Math.round(st.soc*100); $("socOut").textContent=Math.round(st.soc*100)+"%"; }
+}
+function msg(){
+  var m={open:"<b>เปิดวงจร</b> ลิเทียมจอดนิ่งอยู่ในขั้ว แรงดันพักราว "+ocv(st.soc).toFixed(2)+" V ไม่มีอิเล็กตรอนไหล",
+    dis:"<b>คายประจุ</b> Li ในกราไฟต์ปล่อย e⁻ ออกทางสายไฟ ตัวมันเป็น Li⁺ ข้ามแผ่นกั้นไปจอดใน FePO₄ (เหล็ก Fe³⁺ → Fe²⁺)",
+    chg:"<b>อัดประจุ</b> เครื่องชาร์จดึง e⁻ ออกจากขั้วบวกดันเข้าขั้วลบ Li⁺ ถูกดึงกลับไปแทรกในชั้นกราไฟต์"}[st.mode];
+  if(st.mode==="dis" && st.done) m="<b>แรงดันตกถึง 2.5 V</b> BMS ตัดการจ่าย ลิเทียมแทบทั้งหมดย้ายไปฝั่งบวกแล้ว ถ้าคายต่อ แผ่นทองแดงจะเริ่มละลาย เซลล์เสียหาย";
+  if(st.mode==="chg" && st.cv && !st.done) m="<b>ถึง 3.65 V เปลี่ยนเป็นแรงดันคงที่ (CV)</b> กระแสค่อยๆ ลดลง ห้ามดันแรงดันสูงกว่านี้ ลิเทียมจะเกาะเป็นโลหะที่ผิวกราไฟต์";
+  if(st.mode==="chg" && st.done) m="<b>ชาร์จเต็ม</b> กระแสลดจนเครื่องชาร์จหยุด ลิเทียมเกือบทั้งหมดจอดอยู่ในกราไฟต์ ไม่มีฟองก๊าซเหมือนตะกั่วกรด";
+  if($("msg").innerHTML!==m) $("msg").innerHTML=m;
+}
+var RX={
+  dis:[["ขั้วลบ กราไฟต์ (ปล่อย e⁻)","LiC₆ → C₆ + Li⁺ + e⁻"],["ขั้วบวก (รับ e⁻, Fe³⁺ → Fe²⁺)","FePO₄ + Li⁺ + e⁻ → LiFePO₄"],["รวมทั้งเซลล์","LiC₆ + FePO₄ → C₆ + LiFePO₄"]],
+  chg:[["ขั้วลบ กราไฟต์ (รับ e⁻)","C₆ + Li⁺ + e⁻ → LiC₆"],["ขั้วบวก (ปล่อย e⁻, Fe²⁺ → Fe³⁺)","LiFePO₄ → FePO₄ + Li⁺ + e⁻"],["รวมทั้งเซลล์","C₆ + LiFePO₄ → LiC₆ + FePO₄"]]
+};
+function rx(){
+  var m=st.mode, h;
+  if(m==="open") h='<p class="rx">ต่อหลอดไฟหรือเครื่องชาร์จเพื่อดูสมการที่กำลังเกิด (กรอบสีเหลือง)</p><p class="rx"><b>คายประจุ</b> →</p><div class="eq">LiC₆ + FePO₄ → C₆ + LiFePO₄</div><p class="rx"><b>อัดประจุ</b> ←</p><div class="eq">C₆ + LiFePO₄ → LiC₆ + FePO₄</div><p class="rx">อิเล็กตรอน 1 ตัว ต่อ Li 1 อะตอม · ตัวเลขในอิเล็กโทรไลต์ไม่เปลี่ยน</p>';
+  else h='<p class="rx"><b>'+(m==="dis"?"กำลังคายประจุ":"กำลังอัดประจุ")+'</b> Li⁺ 1 ตัว คู่กับ e⁻ 1 ตัว</p>'+RX[m].map(function(r){ return '<div class="rxl">'+r[0]+'</div><div class="eq on">'+r[1]+'</div>'; }).join("");
+  $("p0").innerHTML=h;
+}
+function setMode(m){ st.mode=m; st.done=false; st.cv=false; st.hist=[]; ["open","dis","chg"].forEach(function(k){ $({open:"mOpen",dis:"mDis",chg:"mChg"}[k]).setAttribute("aria-pressed",k===m); }); rx(); msg(); }
+$("mOpen").onclick=function(){ setMode("open"); }; $("mDis").onclick=function(){ setMode("dis"); }; $("mChg").onclick=function(){ setMode("chg"); };
+$("soc").oninput=function(){ st.soc=this.value/100; $("socOut").textContent=this.value+"%"; st.done=false; st.cv=false; st.hist=[]; st.elec=[]; layoutTokens(); update(0); nums(); };
+function tog(id,key){ $(id).onclick=function(){ st[key]=!st[key]; this.setAttribute("aria-pressed",st[key]); }; }
+tog("tLbl","lbl"); tog("tCur","cur"); tog("tPause","pause");
+["t0","t1","t2","t3"].forEach(function(id,i){ $(id).onclick=function(){ ["t0","t1","t2","t3"].forEach(function(o,j){ $(o).setAttribute("aria-selected",i===j); $("p"+j).hidden=i!==j; }); drawCurve(); }; });
+
+var QZ=[
+  {q:"ขณะคายประจุ อะไรเคลื่อนที่ผ่านแผ่นกั้นจากขั้วลบไปขั้วบวก",o:["อิเล็กตรอน (e⁻)","ลิเทียมไอออน (Li⁺)","อะตอมเหล็ก (Fe)"],a:1,e:"แผ่นกั้นให้ Li⁺ ผ่านทางอิเล็กโทรไลต์ แต่กันอิเล็กตรอน อิเล็กตรอนจึงต้องไปทางสายไฟภายนอก"},
+  {q:"ขั้วลบของเซลล์ LiFePO₄ ทำจากอะไร",o:["กราไฟต์ (คาร์บอน) บนแผ่นทองแดง","ตะกั่ว บนแผ่นอะลูมิเนียม","LiFePO₄ บนแผ่นทองแดง"],a:0,e:"ขั้วลบเป็นกราไฟต์ ลิเทียมแทรกตัวอยู่ระหว่างชั้นคาร์บอนเป็น LiC₆"},
+  {q:"ทำไมใช้ไฮโดรมิเตอร์วัดระดับประจุของ LiFePO₄ แบบตะกั่วกรดไม่ได้",o:["อิเล็กโทรไลต์มีพิษ","ความเข้มข้นของอิเล็กโทรไลต์ไม่เปลี่ยนระหว่างชาร์จและคายประจุ","เซลล์ปิดสนิทเปิดไม่ได้เท่านั้น"],a:1,e:"Li⁺ ออกจากขั้วหนึ่งเท่ากับเข้าอีกขั้วหนึ่ง อิเล็กโทรไลต์จึงเหมือนเดิม ต้องใช้แรงดันประกอบกับการนับประจุ"},
+  {q:"แรงดันระบุ (nominal) ของเซลล์ LiFePO₄ เท่าไร",o:["2.0 V","3.2 V","3.7 V"],a:1,e:"3.2 V ต่อเซลล์ แพ็ก 4 เซลล์อนุกรมได้ 12.8 V (3.7 V เป็นของลิเทียมสูตร NMC)"},
+  {q:"ข้อใดเป็นเหตุผลที่ LiFePO₄ ปลอดภัยกว่าลิเทียมสูตรอื่น",o:["พันธะ P–O แข็งแรง ไม่ปล่อยออกซิเจนเมื่อร้อน","ไม่มีลิเทียมอยู่ในเซลล์","แรงดันสูงกว่าจึงร้อนน้อยกว่า"],a:0,e:"ออกซิเจนถูกยึดในหมู่ฟอสเฟต เมื่อเซลล์ร้อนจึงไม่ปล่อยออกซิเจนมาเร่งการลุกไหม้"}
+];
+var qi=0, score=0, done={};
+function quiz(){
+  var q=QZ[qi], box=$("quiz");
+  box.innerHTML='<p>'+(qi+1)+'/'+QZ.length+' '+q.q+'</p><div class="opts"></div><div class="fbq" id="fbq"></div><div class="qnav"><button id="qp">ก่อนหน้า</button><span>ตอบถูก '+score+'/'+QZ.length+'</span><button id="qn">ข้อถัดไป</button></div>';
+  var opts=box.querySelector(".opts");
+  q.o.forEach(function(o,i){ var b=document.createElement("button"); b.textContent=o; b.onclick=function(){
+    if(done[qi]!==undefined) return; done[qi]=i; if(i===q.a) score++;
+    Array.prototype.forEach.call(opts.children,function(x,j){ if(j===q.a) x.classList.add("right"); else if(j===i) x.classList.add("wrong"); });
+    $("fbq").textContent=(i===q.a?"ถูกต้อง · ":"ยังไม่ใช่ · ")+q.e; box.querySelector(".qnav span").textContent="ตอบถูก "+score+"/"+QZ.length; }; opts.appendChild(b); });
+  if(done[qi]!==undefined){ Array.prototype.forEach.call(opts.children,function(x,j){ if(j===q.a) x.classList.add("right"); else if(j===done[qi]) x.classList.add("wrong"); }); $("fbq").textContent=q.e; }
+  $("qp").onclick=function(){ qi=(qi+QZ.length-1)%QZ.length; quiz(); }; $("qn").onclick=function(){ qi=(qi+1)%QZ.length; quiz(); };
+}
+quiz();
+
+resize(); if(window.ResizeObserver){ var ro=new ResizeObserver(resize); ro.observe(cv); ro.observe(gv); }
+setMode("open"); update(0); nums();
+var last=performance.now(), acc=0;
+(function loop(now){
+  var dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(!st.pause){ update(dt); transfer(); moveTokens(dt); nums(); msg(); acc+=dt; if(acc>0.2){ acc=0; drawCurve(); } }
+  draw();
+  requestAnimationFrame(loop);
+})(last);
+window.__lfp=st;
+})();
+</script>
+</body>
+</html>

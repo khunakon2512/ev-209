@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>มอเตอร์ BLDC แนวนอน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* layout idea: phone held sideways. Motor fills the left half, controls and tabbed panel stack on the right. Previously: one phone screen. Motor on top, controls and live status in the middle, tabbed panel (waveform / table / quiz) fills the rest */
+:root{
+  --bg:#f5f6f2; --surface:#ffffff; --surface2:#eceee9; --ink:#1c2230; --muted:#5a6475; --line:#d9dde4; --accent:#0f766e;
+  --pa:#d9482b; --pb:#2878b5; --pc:#2f9a57; --north:#d9482b; --south:#2878b5;
+  --font-display:"Kanit",system-ui,sans-serif; --font-body:"Sarabun",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#11151c; --surface:#192029; --surface2:#222b36; --ink:#e7ebf2; --muted:#9aa5b6; --line:#2d3746; --accent:#2dd4bf;
+    --pa:#f2704f; --pb:#5aa5e0; --pc:#4cc17b; --north:#f2704f; --south:#5aa5e0;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#11151c; --surface:#192029; --surface2:#222b36; --ink:#e7ebf2; --muted:#9aa5b6; --line:#2d3746; --accent:#2dd4bf;
+  --pa:#f2704f; --pb:#5aa5e0; --pc:#4cc17b; --north:#f2704f; --south:#5aa5e0;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.4;overflow:hidden}
+.app{height:100%;padding:6px max(12px,env(safe-area-inset-left)) 6px max(12px,env(safe-area-inset-right));display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:12px}
+.side{min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px}
+h1{font-family:var(--font-display);font-weight:600;font-size:16px;line-height:1.2;margin:0;flex:none;text-wrap:balance}
+.motorwrap{min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;position:relative}
+#motor{display:block}
+.chips{position:absolute;left:0;top:0;display:flex;flex-direction:column;gap:4px}
+.chip{font-size:12px;font-weight:600;border:2px solid var(--line);border-radius:999px;padding:1px 8px;background:var(--surface);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip.a{border-color:var(--pa)}.chip.b{border-color:var(--pb)}.chip.c{border-color:var(--pc)}
+.chip.off{border-style:dashed;color:var(--muted)}
+.info{position:absolute;right:0;top:0;display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:13px;color:var(--muted)}
+.info b{color:var(--ink);font-family:var(--font-display);font-weight:500;font-size:16px;font-variant-numeric:tabular-nums}
+.lamps{display:flex;gap:4px}
+.lamp{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:600;background:var(--surface);color:var(--muted)}
+.lamp.on{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.controls{flex:none;display:flex;flex-direction:column;gap:6px}
+.speed{display:flex;align-items:center;gap:10px}
+.speed label{font-weight:600;white-space:nowrap}
+.speed output{font-variant-numeric:tabular-nums;font-weight:600;min-width:62px;text-align:right}
+input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:24px}
+.btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+button{font:inherit;font-weight:500;color:var(--ink);background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:6px 4px;cursor:pointer;min-height:36px;line-height:1.2;font-size:14px}
+button:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tabs{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-bottom:1px solid var(--line)}
+.tabs button{border:none;border-bottom:3px solid transparent;border-radius:0;background:none;min-height:32px;font-weight:600;color:var(--muted)}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);background:none}
+.panel{flex:1 1 0;min-height:0;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.panel[hidden]{display:none}
+#wave{display:block;width:100%;height:auto}
+.note{color:var(--muted);font-size:13px;margin-top:4px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:4px 4px;text-align:center;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--muted);font-size:13px}
+tr.cur td{background:var(--surface2);font-weight:600}
+.q p{font-weight:600;margin:0 0 6px}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opts button{text-align:left;padding:6px 10px}
+.opts button.right{border-color:var(--pc);border-width:2px}
+.opts button.wrong{border-color:var(--pa);opacity:.7}
+.fb{margin-top:6px;color:var(--muted);font-size:14px;min-height:1.4em}
+.qnav{display:flex;justify-content:space-between;align-items:center;margin-top:4px;color:var(--muted);font-size:13px}
+.qnav button{min-height:34px;padding:2px 12px}
+.credit{grid-column:1/-1;margin:0;text-align:center;font-size:11px;opacity:.7;line-height:1.2}
+</style>
+</head>
+<body>
+<main class="app">
+
+  <div class="motorwrap" id="motorwrap">
+    <canvas id="motor" width="960" height="960" role="img" aria-label="ภาพตัดขวางมอเตอร์ BLDC แสดงขดลวดสเตเตอร์ โรเตอร์แม่เหล็ก และ Hall sensor"></canvas>
+    <div class="chips" id="chips" aria-label="สถานะเฟส"></div>
+    <div class="info">
+      <span>สเต็ป <b id="stepOut">1/6</b></span>
+      <span>Hall</span>
+      <div class="lamps"><div class="lamp" id="l0">1</div><div class="lamp" id="l1">2</div><div class="lamp" id="l2">3</div></div>
+      <span>นำ <b id="leadOut">90°</b></span>
+    </div>
+  </div>
+
+  <div class="side">
+  <h1>มอเตอร์ BLDC หมุนได้อย่างไร</h1>
+  <div class="controls">
+    <div class="speed">
+      <label for="rpm">ความเร็ว</label>
+      <input id="rpm" type="range" min="0" max="300" step="5" value="40">
+      <output id="rpmOut" for="rpm">40 rpm</output>
+    </div>
+    <div class="btns">
+      <button id="dirCCW" aria-pressed="true">↺ ทวนเข็ม</button>
+      <button id="dirCW" aria-pressed="false">↻ ตามเข็ม</button>
+      <button id="play" aria-pressed="false">หยุด</button>
+      <button id="step">ทีละ 60°</button>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="หัวข้อเพิ่มเติม">
+    <button role="tab" id="t0" aria-selected="true" aria-controls="p0">รูปคลื่น</button>
+    <button role="tab" id="t1" aria-selected="false" aria-controls="p1">ตาราง 6 สเต็ป</button>
+    <button role="tab" id="t2" aria-selected="false" aria-controls="p2">ทดสอบ</button>
+  </div>
+
+  <section class="panel" id="p0" role="tabpanel" aria-labelledby="t0">
+    <canvas id="wave" width="1440" height="470" role="img" aria-label="รูปคลื่นสัญญาณ Hall sensor และแรงดันเฟส A B C ตลอดหนึ่งรอบไฟฟ้า"></canvas>
+    <p class="note">เส้นดำคือตำแหน่งโรเตอร์ เฟสสูง = ต่อ +V ต่ำ = ต่อกราวด์ เส้นประ = ปล่อยลอย ในภาพ ● คือกระแสออกจากจอ × คือกระแสเข้าจอ ลูกศรหนาคือสนามสเตเตอร์</p>
+  </section>
+  <section class="panel" id="p1" role="tabpanel" aria-labelledby="t1" hidden>
+    <table>
+      <thead><tr><th>สเต็ป</th><th>H1H2H3</th><th>A</th><th>B</th><th>C</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <p class="note">กลับทิศทางแล้วตารางจะเลื่อนไป 3 สเต็ป เพราะสนามต้องนำโรเตอร์ไปอีกด้าน</p>
+  </section>
+  <section class="panel" id="p2" role="tabpanel" aria-labelledby="t2" hidden>
+    <div class="q" id="quiz"></div>
+  </section>
+  </div>
+<p class="credit">จัดทำโดย หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี</p>
+</main>
+
+<script>
+(function(){
+  var TAU = Math.PI*2, RAD = Math.PI/180;
+  var NAMES = ["A","B","C"];
+  var PCOL = ["--pa","--pb","--pc"];
+  var PAIRS = [[1,0,-1],[0,1,-1],[-1,1,0],[-1,0,1],[0,-1,1],[1,-1,0]];
+  var AXIS = [0,120,240];
+
+  var theta = 0, rpm = 40, dir = 1, playing = true, stepLeft = 0, lastStep = -1, lastDir = 0;
+
+  function mod(a,n){ return ((a%n)+n)%n; }
+  function css(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function sectorOf(t){ return Math.floor(mod(t+90,360)/60); }
+  function statesFor(k,d){ return PAIRS[d>0 ? k : (k+3)%6]; }
+  function hallOf(t){ return AXIS.map(function(a){ return Math.cos((t-a)*RAD) > 0 ? 1 : 0; }); }
+  function fluxAngle(st){
+    var x=0,y=0;
+    for(var i=0;i<3;i++){ x += st[i]*Math.cos(AXIS[i]*RAD); y += st[i]*Math.sin(AXIS[i]*RAD); }
+    return mod(Math.atan2(y,x)/RAD,360);
+  }
+  function symb(s){ return s>0 ? "+V" : s<0 ? "GND" : "ลอย"; }
+
+  var motor = document.getElementById("motor"), mctx = motor.getContext("2d");
+  var wave = document.getElementById("wave"), wctx = wave.getContext("2d");
+  var wrap = document.getElementById("motorwrap");
+
+  function fitMotor(){
+    var s = Math.max(120, Math.floor(Math.min(wrap.clientWidth, wrap.clientHeight)));
+    motor.style.width = s+"px"; motor.style.height = s+"px";
+  }
+  window.addEventListener("resize", fitMotor);
+
+  function drawMotor(){
+    var c = mctx, S = 2, cx = 240, cy = 240;
+    c.setTransform(S,0,0,S,0,0);
+    c.clearRect(0,0,480,480);
+    var ink = css("--ink"), line = css("--line"), s2 = css("--surface2"), sf = css("--surface"), acc = css("--accent");
+    var k = sectorOf(theta), st = statesFor(k,dir), flux = fluxAngle(st);
+
+    c.beginPath(); c.arc(cx,cy,228,0,TAU); c.arc(cx,cy,126,0,TAU,true);
+    c.fillStyle = s2; c.fill(); c.strokeStyle = line; c.lineWidth = 2; c.stroke();
+
+    var phaseOf = [0,2,1,0,2,1];
+    for(var i=0;i<6;i++){
+      var a = i*60*RAD, p = phaseOf[i];
+      var s = (i%2===0) ? st[p] : -st[p];
+      var x = cx + 178*Math.cos(a), y = cy - 178*Math.sin(a);
+      var col = css(PCOL[p]);
+      c.beginPath(); c.arc(x,y,33,0,TAU);
+      c.globalAlpha = s===0 ? 1 : 0.9; c.fillStyle = s===0 ? sf : col; c.fill(); c.globalAlpha = 1;
+      c.lineWidth = 3; c.strokeStyle = col; c.setLineDash(s===0 ? [5,4] : []); c.stroke(); c.setLineDash([]);
+      c.fillStyle = s===0 ? ink : "#fff"; c.font = "600 20px Kanit, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText(NAMES[p], x, y-10);
+      if(s>0){ c.beginPath(); c.arc(x,y+12,6,0,TAU); c.fill(); }
+      else if(s<0){ c.lineWidth = 3.5; c.strokeStyle = "#fff"; c.beginPath(); c.moveTo(x-7,y+5); c.lineTo(x+7,y+19); c.moveTo(x+7,y+5); c.lineTo(x-7,y+19); c.stroke(); }
+    }
+
+    var h = hallOf(theta);
+    for(var j=0;j<3;j++){
+      var ha = AXIS[j]*RAD, hx = cx + 114*Math.cos(ha), hy = cy - 114*Math.sin(ha);
+      c.beginPath(); c.arc(hx,hy,9,0,TAU); c.fillStyle = h[j] ? acc : sf; c.fill();
+      c.lineWidth = 2; c.strokeStyle = h[j] ? acc : line; c.stroke();
+    }
+
+    c.save(); c.translate(cx,cy); c.rotate(-theta*RAD);
+    c.beginPath(); c.moveTo(0,0); c.arc(0,0,98,-Math.PI/2,Math.PI/2); c.closePath(); c.fillStyle = css("--north"); c.fill();
+    c.beginPath(); c.moveTo(0,0); c.arc(0,0,98,Math.PI/2,Math.PI*1.5); c.closePath(); c.fillStyle = css("--south"); c.fill();
+    c.fillStyle = "#fff"; c.font = "600 34px Kanit, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText("N",56,0); c.fillText("S",-56,0);
+    c.beginPath(); c.arc(0,0,12,0,TAU); c.fillStyle = ink; c.fill();
+    c.restore();
+
+    var fa = flux*RAD, L = 150;
+    var ex = cx + L*Math.cos(fa), ey = cy - L*Math.sin(fa);
+    c.strokeStyle = ink; c.fillStyle = ink; c.lineWidth = 6; c.lineCap = "round";
+    c.beginPath(); c.moveTo(cx,cy); c.lineTo(cx + (L-16)*Math.cos(fa), cy - (L-16)*Math.sin(fa)); c.stroke();
+    c.beginPath(); c.moveTo(ex,ey);
+    c.lineTo(ex - 22*Math.cos(fa-0.4), ey + 22*Math.sin(fa-0.4));
+    c.lineTo(ex - 22*Math.cos(fa+0.4), ey + 22*Math.sin(fa+0.4));
+    c.closePath(); c.fill();
+    c.lineCap = "butt";
+  }
+
+  function drawWave(){
+    var c = wctx, S = 2, W = 720, H = 235;
+    c.setTransform(S,0,0,S,0,0); c.clearRect(0,0,W,H);
+    var ink = css("--ink"), muted = css("--muted"), line = css("--line"), acc = css("--accent");
+    var x0 = 54, x1 = W-10, pw = x1-x0, top = 22;
+    function X(a){ return x0 + (a+90)/360*pw; }
+    c.font = "500 13px Sarabun, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    for(var k=0;k<6;k++){
+      var a0 = 60*k-90;
+      if(k%2===0){ c.fillStyle = css("--surface2"); c.fillRect(X(a0),top,pw/6,H-top-4); }
+      c.fillStyle = muted; c.fillText("สเต็ป "+(k+1), X(a0+30), 10);
+    }
+    var rows = [
+      {t:"H",i:0,l:"H1"},{t:"H",i:1,l:"H2"},{t:"H",i:2,l:"H3"},
+      {t:"P",i:0,l:"A"},{t:"P",i:1,l:"B"},{t:"P",i:2,l:"C"}
+    ];
+    var rh = 33;
+    rows.forEach(function(r,n){
+      var yc = top + 4 + n*rh + rh/2, amp = r.t==="H" ? 9 : 12;
+      var col = r.t==="H" ? acc : css(PCOL[r.i]);
+      c.fillStyle = ink; c.textAlign = "right"; c.font = "600 14px Kanit, sans-serif"; c.fillText(r.l, x0-8, yc);
+      if(r.t==="P"){ c.setLineDash([3,4]); c.strokeStyle = line; c.lineWidth = 1; c.beginPath(); c.moveTo(x0,yc); c.lineTo(x1,yc); c.stroke(); c.setLineDash([]); }
+      c.strokeStyle = col; c.lineWidth = 2.5; c.lineJoin = "round"; c.beginPath();
+      for(var d=0; d<=360; d+=1){
+        var a = -90 + d, v;
+        if(r.t==="H"){ v = hallOf(a)[r.i]*2-1; }
+        else { v = statesFor(sectorOf(a+0.01), dir)[r.i]; }
+        var px = X(a), py = yc - v*amp;
+        if(d===0) c.moveTo(px,py); else c.lineTo(px,py);
+      }
+      c.stroke();
+    });
+    var cur = mod(theta+90,360)-90;
+    c.strokeStyle = ink; c.lineWidth = 2; c.beginPath(); c.moveTo(X(cur),top-2); c.lineTo(X(cur),H-4); c.stroke();
+    c.beginPath(); c.arc(X(cur),top-2,4,0,TAU); c.fillStyle = ink; c.fill();
+  }
+
+  var chipsEl = document.getElementById("chips");
+  var chipEls = [0,1,2].map(function(i){
+    var d = document.createElement("div"); d.className = "chip "+"abc"[i]; chipsEl.appendChild(d); return d;
+  });
+  var tbody = document.getElementById("tbody");
+
+  function buildTable(){
+    tbody.innerHTML = "";
+    for(var k=0;k<6;k++){
+      var st = statesFor(k,dir), hc = hallOf(60*k-60).join("");
+      var tr = document.createElement("tr"); tr.id = "row"+k;
+      tr.innerHTML = "<td>"+(k+1)+"</td><td>"+hc+"</td>"+st.map(function(s){ return "<td>"+symb(s)+"</td>"; }).join("");
+      tbody.appendChild(tr);
+    }
+  }
+
+  function updateInfo(){
+    var k = sectorOf(theta), st = statesFor(k,dir), h = hallOf(theta);
+    document.getElementById("stepOut").textContent = (k+1)+"/6";
+    for(var i=0;i<3;i++){
+      document.getElementById("l"+i).classList.toggle("on", !!h[i]);
+      chipEls[i].classList.toggle("off", st[i]===0);
+      chipEls[i].textContent = NAMES[i]+" "+(st[i]>0?"+V":st[i]<0?"GND":"ลอย");
+    }
+    for(var r=0;r<6;r++){ var row = document.getElementById("row"+r); if(row) row.classList.toggle("cur", r===k); }
+  }
+  function updateLead(){
+    var st = statesFor(sectorOf(theta),dir);
+    var lead = mod((fluxAngle(st) - theta)*dir, 360);
+    if(lead>180) lead -= 360;
+    document.getElementById("leadOut").textContent = Math.round(Math.abs(lead))+"°";
+  }
+
+  var last = null, tab = 0;
+  function frame(ts){
+    if(last===null) last = ts;
+    var dt = Math.min(0.05,(ts-last)/1000); last = ts;
+    if(stepLeft>0){
+      var mv = Math.min(stepLeft, 150*dt); theta += dir*mv; stepLeft -= mv;
+    } else if(playing){
+      theta += dir*rpm*6*dt;
+    }
+    theta = mod(theta,360);
+    var k = sectorOf(theta);
+    if(k!==lastStep || dir!==lastDir){ lastStep = k; lastDir = dir; updateInfo(); }
+    updateLead();
+    drawMotor();
+    if(tab===0) drawWave();
+    requestAnimationFrame(frame);
+  }
+
+  var rpmEl = document.getElementById("rpm");
+  rpmEl.addEventListener("input", function(){ rpm = +rpmEl.value; document.getElementById("rpmOut").textContent = rpm+" rpm"; });
+  var bCCW = document.getElementById("dirCCW"), bCW = document.getElementById("dirCW"), bPlay = document.getElementById("play");
+  function setDir(d){
+    dir = d; bCCW.setAttribute("aria-pressed", d>0); bCW.setAttribute("aria-pressed", d<0);
+    buildTable(); lastStep = -1;
+  }
+  bCCW.addEventListener("click", function(){ setDir(1); });
+  bCW.addEventListener("click", function(){ setDir(-1); });
+  function setPlay(p){ playing = p; bPlay.setAttribute("aria-pressed", !p); bPlay.textContent = p ? "หยุด" : "เล่นต่อ"; }
+  bPlay.addEventListener("click", function(){ setPlay(!playing); });
+  document.getElementById("step").addEventListener("click", function(){ setPlay(false); if(stepLeft<=0) stepLeft = 60; });
+
+  // tabs
+  function showTab(n){
+    tab = n;
+    for(var i=0;i<3;i++){
+      document.getElementById("t"+i).setAttribute("aria-selected", i===n);
+      document.getElementById("p"+i).hidden = i!==n;
+    }
+    fitMotor();
+  }
+  for(var ti=0; ti<3; ti++){ (function(n){ document.getElementById("t"+n).addEventListener("click", function(){ showTab(n); }); })(ti); }
+
+  // quiz: one question at a time
+  var QS = [
+    {q:"ทำไมมอเตอร์ BLDC ต้องมี Hall sensor?", o:["วัดอุณหภูมิขดลวด","บอกตำแหน่งโรเตอร์เพื่อสลับเฟสให้ถูกจังหวะ","ลดแรงดันไฟเลี้ยง"], a:1, f:"Hall sensor อ่านสนามแม่เหล็กของโรเตอร์ ได้รหัส 3 บิตที่บอกว่าอยู่สเต็ปไหนจาก 6 สเต็ป"},
+    {q:"ในหนึ่งสเต็ป มีกี่เฟสที่มีกระแสไหล?", o:["1 เฟส","2 เฟส","3 เฟส"], a:1, f:"กระแสเข้าเฟสหนึ่งและออกอีกเฟสหนึ่ง ส่วนเฟสที่ 3 ปล่อยลอย"},
+    {q:"ถ้าต้องการให้มอเตอร์หมุนกลับทิศ ต้องทำอย่างไร?", o:["เปลี่ยนลำดับจ่ายกระแสให้สนามนำไปอีกด้าน","ลดแรงดันลงครึ่งหนึ่ง","ถอด Hall sensor ออก"], a:0, f:"ลองกด ↻ ตามเข็ม แล้วดูตารางว่าคู่เฟสแต่ละสเต็ปเลื่อนไป 3 สเต็ป"}
+  ];
+  var quizEl = document.getElementById("quiz"), qi = 0, score = 0, answered = [];
+  function renderQ(){
+    quizEl.innerHTML = "";
+    var item = QS[qi];
+    var p = document.createElement("p"); p.textContent = (qi+1)+"/"+QS.length+"  "+item.q; quizEl.appendChild(p);
+    var opts = document.createElement("div"); opts.className = "opts"; quizEl.appendChild(opts);
+    var fb = document.createElement("div"); fb.className = "fb"; fb.setAttribute("aria-live","polite"); quizEl.appendChild(fb);
+    item.o.forEach(function(t,oi){
+      var b = document.createElement("button"); b.textContent = t;
+      b.addEventListener("click", function(){
+        var ok = oi===item.a;
+        b.className = ok ? "right" : "wrong";
+        fb.textContent = ok ? "ถูกต้อง "+item.f : "ยังไม่ใช่ ลองใหม่ได้";
+        if(ok && answered.indexOf(qi)<0) answered.push(qi);
+      });
+      opts.appendChild(b);
+    });
+    var nav = document.createElement("div"); nav.className = "qnav";
+    var prev = document.createElement("button"); prev.textContent = "ก่อนหน้า"; prev.disabled = qi===0;
+    var next = document.createElement("button"); next.textContent = "ข้อถัดไป"; next.disabled = qi===QS.length-1;
+    prev.addEventListener("click", function(){ qi--; renderQ(); });
+    next.addEventListener("click", function(){ qi++; renderQ(); });
+    var sc = document.createElement("span"); sc.textContent = "ตอบถูก "+answered.length+"/"+QS.length;
+    nav.appendChild(prev); nav.appendChild(sc); nav.appendChild(next); quizEl.appendChild(nav);
+  }
+
+  buildTable(); updateInfo(); renderQ();
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduce){ setPlay(false); }
+  fitMotor();
+  if(window.ResizeObserver){ new ResizeObserver(fitMotor).observe(wrap); }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
