@@ -17,7 +17,7 @@ addEventListener('resize',fit);if(document.readyState!='loading')fit();else addE
 (function(){function defs(){if(document.getElementById('mgBlk'))return;var s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('width','0');s.setAttribute('height','0');s.setAttribute('aria-hidden','true');s.style.position='absolute';
 s.innerHTML='<defs><linearGradient id="mgBlk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--card) 97%,var(--accent))"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--card) 80%,var(--accent))"/></linearGradient><linearGradient id="mgHl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--hl) 70%,var(--card))"/><stop offset="1" style="stop-color:var(--hl)"/></linearGradient></defs>';document.body.appendChild(s)}
 if(document.body)defs();else addEventListener('DOMContentLoaded',defs)})();
-/* status tooltip: hover or tap any diagram part to see its name, the tab's live readings, and (for selectable parts) its details */
+/* status tooltip: click or tap any diagram part to see its name, the tab's live readings, and (for selectable parts) its details */
 (function(){
 var D=document,tip,timer,lastEl=null,pinned=false,hideT;
 var PEEK='#svS .zn,#svChg .pin,#svIO .io,#svIO .pinc,#svCy .cp,#svPh .phl,#svGnd .zn,#p-flow #svFl .st,#svHow .st,#svGw .zn,#svOt .zn,#svPin .pinc';
@@ -69,12 +69,7 @@ function show(e,c,click){
   if(!title&&!extra&&!c.cv&&!click&&(!c.svg||t===c.svg))return hide();
   var h=body(title,c.P,extra,inter&&!pk&&!click?'คลิกเพื่อดูรายละเอียด':'');if(!h)return hide();
   tip.innerHTML=h;place(e.clientX,e.clientY)}
-D.addEventListener('pointermove',function(e){
-  if(e.pointerType!=='mouse'||pinned)return;if(show.ct&&Date.now()-show.ct<5000&&Math.abs(e.clientX-show.cx)+Math.abs(e.clientY-show.cy)<16)return;var c=ctx(e.target);clearTimeout(timer);
-  if(!c){if(tip&&tip.style.display!=='none')hide();show.sig=null;return}
-  if(tip&&tip.style.display!=='none'&&lastEl===e.target){place(e.clientX,e.clientY);return}
-  timer=setTimeout(function(){lastEl=e.target;show(e,c,false)},c.cv?420:130)},true);
-D.addEventListener('pointerleave',function(){clearTimeout(timer)},true);
+/* แสดงเมื่อคลิกหรือแตะเท่านั้น ไม่แสดงเมื่อชี้เมาส์ */
 D.addEventListener('click',function(e){
   if(show.busy||!e.isTrusted)return;var c=ctx(e.target);clearTimeout(timer);
   if(!c){if(!e.target.closest||!e.target.closest('#mgTip'))hide();return}
