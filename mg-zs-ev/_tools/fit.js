@@ -4,7 +4,7 @@ function rules(cb){for(var i=0;i<document.styleSheets.length;i++){var rs;try{rs=
 function test(t,w,h){if(!/width|height|orientation/.test(t))return null;var ok=true,m,re=/(min|max)-(width|height)\s*:\s*(\d+)px/g;
 while(m=re.exec(t)){var v=m[2]=='width'?w:h,n=+m[3];if(m[1]=='min'?v<n:v>n)ok=false}
 if(/orientation\s*:\s*portrait/.test(t))ok=false;return ok}
-function fit(){if(busy)return;var iw=innerWidth,ih=innerHeight,b=document.body,want=iw>=640&&iw/ih>=1.2;
+function fit(){if(busy)return;var vv=window.visualViewport;if(vv&&vv.scale>1.02)return;/* pinch zoom: leave the layout alone until the reader zooms back out */var iw=innerWidth,ih=innerHeight,b=document.body,want=iw>=640&&iw/ih>=1.2;
 if(!want){if(on){saved.forEach(function(s){s[0].media.mediaText=s[1]});saved=[];b.style.cssText=b.dataset.css0||'';D.classList.remove('fit16','fitS');on=false}D.classList.add('fitP');cur();return}
 DH=ih<560?450:768;D.classList.remove('fitP');D.classList.toggle('fitS',ih<560);
 var dw=Math.max(DH<700?940:1280,Math.min(1720,Math.round(DH*iw/ih))),z=Math.min(iw/dw,ih/DH),dh=ih/z;dw=iw/z;
