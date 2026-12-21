@@ -94,7 +94,7 @@ canvas#chart{width:100%;height:180px;display:block;background:var(--surface);bor
   </div>
   <div class="fb" id="fb" aria-live="polite"></div>
   <section class="work" id="work"></section>
-  <p class="credit">จัดทำโดย หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี</p>
+  <p class="credit">© 2569 ผศ.คุณากร อนุวัตพาณิชย์ หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี · สื่อเพื่อการศึกษา สงวนสิทธิ์ ห้ามจำหน่ายหรือเผยแพร่โดยไม่ได้รับอนุญาต</p>
 </main>
 <div class="sheet" id="sheet" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="sumT"><h2 id="sumT">สรุปผล</h2><div id="sumB"></div><div class="row2"><button id="back">กลับไปทดลองต่อ</button><button class="pri" id="again">ประกอบใหม่อีกครั้ง</button></div></div></div>
 
@@ -650,7 +650,7 @@ function summary(){
   var h='<div class="big">เกรด '+grade+'</div><p style="margin:0">ความจุที่วัดได้ <b>'+cap.Ah.toFixed(2)+' Ah · '+cap.Wh.toFixed(1)+' Wh</b> ('+pct.toFixed(0)+'% ของ '+CAP.toFixed(1)+' Ah) · ผิด '+G.errors+' ครั้ง</p>'
    +'<ul><li>โหลดที่ใช้ทดสอบ: '+cap.dev+' (สูงสุด '+cap.maxI.toFixed(1)+' A'+(cap.maxI>CAP*1.05?' เกิน 1C แรงดันตกมาก BMS จะตัดเร็ว ความจุที่วัดได้ต่ำกว่าจริง':'')+')</li><li>การปรับสมดุล: '+bal+(G.act?' · ติด Active balancer':'')+'</li><li>SOC ที่เหลือตอน BMS ตัด '+G.result.socEnd.join(" / ")+' % (ยิ่งเหลือไม่เท่ากัน ยิ่งเสียความจุ)</li><li>ทดสอบลัดวงจร: '+(G.ms.scp?'ทำแล้ว BMS ตัดได้':'ยังไม่ได้ทำ')+'</li><li>เวลาจำลองทั้งหมด '+fmtT(G.t)+'</li></ul>';
   if(G.mistakes.length) h+='<p style="margin:0"><b>จุดที่ควรทบทวน</b></p><ul>'+G.mistakes.map(function(m){ return "<li>"+m+"</li>"; }).join("")+'</ul>';
-  h+='<p style="margin:0;font-size:13px;color:#5B6472">ค่าตั้งต้นในสื่อ: เซลล์ 6,000 mAh พิกัด 3C · BMS Daly 4S 40A ตัด 3.75 / 2.2 V บาลานซ์ passive ราว 30 mA · ชาร์จ 14.6 V · ตาราง SOC จากใบงาน 2.1</p><p style="margin:0;font-size:13px;font-weight:600">จัดทำโดย หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี</p>';
+  h+='<p style="margin:0;font-size:13px;color:#5B6472">ค่าตั้งต้นในสื่อ: เซลล์ 6,000 mAh พิกัด 3C · BMS Daly 4S 40A ตัด 3.75 / 2.2 V บาลานซ์ passive ราว 30 mA · ชาร์จ 14.6 V · ตาราง SOC จากใบงาน 2.1</p><p style="margin:0;font-size:13px;font-weight:600">© 2569 ผศ.คุณากร อนุวัตพาณิชย์ หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี · สื่อเพื่อการศึกษา สงวนสิทธิ์ ห้ามจำหน่ายหรือเผยแพร่โดยไม่ได้รับอนุญาต</p>';
   $("sumB").innerHTML=h; $("sheet").hidden=false; G.paused=true;
 }
 

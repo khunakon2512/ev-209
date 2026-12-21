@@ -64,7 +64,7 @@ td:last-child{text-align:right;font-weight:600}
     <div class="rows" id="rows"></div>
     <button class="go" id="goBtn">เริ่มขับ</button>
     <p class="note">มือถือ: ถือแนวนอน แตะค้างปุ่มขวาล่างเพื่อเร่ง ซ้ายล่างเพื่อเบรก · คอมพิวเตอร์: ลูกศรขวาหรือ D เร่ง ลูกศรซ้ายหรือ A เบรก R เริ่มใหม่ Tab กราฟ Esc เมนู<br>แบตเตอรี่ในเกมเล็กกว่ารถจริงหลายเท่า เพื่อให้เห็นการใช้พลังงานในระยะสั้น ค่ารถเป็นค่าโดยประมาณเพื่อการเรียน</p>
-    <p class="note" style="color:var(--ink);font-weight:600;text-align:center">จัดทำโดย หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี</p>
+    <p class="note" style="color:var(--ink);font-weight:600;text-align:center">© 2569 ผศ.คุณากร อนุวัตพาณิชย์ หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี · สื่อเพื่อการศึกษา สงวนสิทธิ์ ห้ามจำหน่ายหรือเผยแพร่โดยไม่ได้รับอนุญาต</p>
   </div>
 </div>
 
@@ -73,7 +73,7 @@ td:last-child{text-align:right;font-weight:600}
     <div class="reason" id="oReason"></div>
     <div class="big" id="oDist"></div>
     <table id="oTbl"></table>
-    <p class="note" style="text-align:center">จัดทำโดย หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี</p>
+    <p class="note" style="text-align:center">© 2569 ผศ.คุณากร อนุวัตพาณิชย์ หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี · สื่อเพื่อการศึกษา สงวนสิทธิ์ ห้ามจำหน่ายหรือเผยแพร่โดยไม่ได้รับอนุญาต</p>
     <div class="btns"><button class="go" id="againBtn">เล่นอีกครั้ง</button><button id="menuBtn">ปรับซอฟต์แวร์</button></div>
   </div>
 </div>
@@ -460,8 +460,8 @@ function drawHud(){
     txt("ลูกศรขวา/D เร่ง · ลูกศรซ้าย/A เบรกหรือถอย · R เริ่มใหม่ · Tab กราฟ · Esc เมนู",pad,VH-pad,font(13),"#fff");
   }
   ctx.save(); ctx.shadowColor="rgba(0,0,0,0.6)"; ctx.shadowBlur=3;
-  if(touch) txt("จัดทำโดย หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี",VW/2,VH-pad,font(12,true),"#fff","center");
-  else txt("จัดทำโดย หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี",VW-pad,VH-pad,font(13,true),"#fff","right");
+  if(touch) txt("© 2569 ผศ.คุณากร อนุวัตพาณิชย์ หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี · สื่อเพื่อการศึกษา สงวนสิทธิ์ ห้ามจำหน่ายหรือเผยแพร่โดยไม่ได้รับอนุญาต",VW/2,VH-pad,font(12,true),"#fff","center");
+  else txt("© 2569 ผศ.คุณากร อนุวัตพาณิชย์ หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี · สื่อเพื่อการศึกษา สงวนสิทธิ์ ห้ามจำหน่ายหรือเผยแพร่โดยไม่ได้รับอนุญาต",VW-pad,VH-pad,font(13,true),"#fff","right");
   ctx.restore();
   if(H>W){ ctx.fillStyle="rgba(22,35,58,0.8)"; rrect(VW/2-150,VH*0.25,300,34,10); ctx.fill(); txt("หมุนมือถือเป็นแนวนอนจะเล่นง่ายกว่า",VW/2,VH*0.25+23,font(15,true),"#fff","center"); }
   ctx.restore();

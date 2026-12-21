@@ -120,3 +120,4 @@ html.fitS #v3leg{display:none}html.fitS .hint{display:none}
 html.fitS #v3flow{display:none}
 label.tg,label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex!important;justify-content:flex-start!important;align-items:center;gap:8px;text-align:left}
 label.tg>input,label:has(>input[type=checkbox])>input{flex:none;margin:0}
+@media (max-width:600px){.credit{font-size:10.5px!important;line-height:1.35;padding:3px 8px!important}body{padding-bottom:46px!important}}

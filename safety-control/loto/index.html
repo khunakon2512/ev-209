@@ -182,7 +182,7 @@ button.sel{background:var(--ink);color:var(--paper);border-color:var(--ink)}
     <div class="cards" id="cards"></div>
   </section>
 
-  <p class="foot">สื่อจำลองเพื่อฝึกลำดับความคิด ไม่ใช่คู่มือซ่อม งานจริงทำตามคู่มือรถคันนั้นและอยู่ในความควบคุมของผู้สอน<br><b style="font-weight:600;color:var(--ink)">จัดทำโดย หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี</b></p>
+  <p class="foot">สื่อจำลองเพื่อฝึกลำดับความคิด ไม่ใช่คู่มือซ่อม งานจริงทำตามคู่มือรถคันนั้นและอยู่ในความควบคุมของผู้สอน<br><b style="font-weight:600;color:var(--ink)">© 2569 ผศ.คุณากร อนุวัตพาณิชย์ หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี · สื่อเพื่อการศึกษา สงวนสิทธิ์ ห้ามจำหน่ายหรือเผยแพร่โดยไม่ได้รับอนุญาต</b></p>
 </main>
 
 <div class="sheet" id="sheet" hidden>
@@ -646,7 +646,7 @@ button.sel{background:var(--ink);color:var(--paper);border-color:var(--ink)}
     var html = '<p style="margin:0"><b>'+head+'</b></p><div class="big">ผิด '+st.errors+' ครั้ง</div><p style="margin:0">'+note+'</p>' + kitTable();
     if(st.mistakes.length){ html += "<p style=\"margin:0\"><b>จุดที่ควรทบทวน</b></p><ul>"+st.mistakes.map(function(m){ return "<li>"+m+"</li>"; }).join("")+"</ul>"; }
     else html += "<p style=\"margin:0\">ไม่ผิดเลย ลองโหมดสุ่มเพื่อเจอเหตุการณ์ผิดปกติ</p>";
-    html += '<p style="margin:0;color:#16233A;font-size:13px;font-weight:600">จัดทำโดย หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี</p><p style="margin:0;color:#5B6472;font-size:13px">ทบทวน: บทที่ 2.5 ตัวเก็บประจุลิงก์ดีซี · 2.9 live-dead-live · 7.15–7.16 LOTO · 27.4–27.5 ขั้นตอนตัดไฟและการวัด</p>';
+    html += '<p style="margin:0;color:#16233A;font-size:13px;font-weight:600">© 2569 ผศ.คุณากร อนุวัตพาณิชย์ หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี · สื่อเพื่อการศึกษา สงวนสิทธิ์ ห้ามจำหน่ายหรือเผยแพร่โดยไม่ได้รับอนุญาต</p><p style="margin:0;color:#5B6472;font-size:13px">ทบทวน: บทที่ 2.5 ตัวเก็บประจุลิงก์ดีซี · 2.9 live-dead-live · 7.15–7.16 LOTO · 27.4–27.5 ขั้นตอนตัดไฟและการวัด</p>';
     body.innerHTML = html;
     el("sheet").hidden = false; el("again").focus();
   }
