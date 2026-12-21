@@ -93,3 +93,4 @@ D.addEventListener('keydown',function(e){if(e.key==='Escape')hide()});
 addEventListener('scroll',hide,true);
 D.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.tabs button,.sitenav a');if(b)hide()});
 })();
+(function(){document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.tabs button'),t=b&&b.parentNode;if(t&&t.scrollWidth>t.clientWidth)t.scrollTo({left:b.offsetLeft-(t.clientWidth-b.offsetWidth)/2,behavior:'smooth'})})})();

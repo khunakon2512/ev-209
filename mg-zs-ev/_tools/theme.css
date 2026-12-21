@@ -45,8 +45,9 @@ body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:26px!impo
 header{flex:none;max-width:none!important;width:100%;padding:6px 22px 0!important}
 header h1{font-size:19px!important;margin:0!important;line-height:1.3}
 header p{display:none}
-.tabs{flex:none;max-width:none!important;width:100%;margin:6px 0 0!important;padding:0 22px!important}
-.tabs button{padding:5px 14px!important;font-size:14px}
+.tabs{flex:none;max-width:none!important;width:100%;margin:6px 0 0!important;padding:0 22px 6px!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{padding:5px 14px!important;font-size:14px;flex:none;white-space:nowrap}
 main{flex:1;min-height:0;max-width:none!important;width:100%;padding:8px 22px 8px!important;display:flex;flex-direction:column}
 section.panel.on{flex:1;min-height:0;overflow:auto;align-items:stretch!important;grid-template-rows:minmax(0,1fr)}
 .card.stage{height:auto!important;min-height:0!important}
