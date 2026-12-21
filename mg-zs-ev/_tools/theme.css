@@ -40,7 +40,7 @@ body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:26px!impo
 .sitenav{flex:none;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;max-width:none!important;width:100%;padding:6px 22px 0!important;gap:5px!important;font-size:12.5px!important}
 .sitenav::-webkit-scrollbar{display:none}
 .sitenav a,.sitenav .brand{flex:none;white-space:nowrap}.sitenav a{padding:3px 8px!important}
-@media (max-width:1500px){.sitenav{font-size:10.6px!important;gap:2px!important;padding:6px 8px 0!important}.sitenav a{padding:3px 4px!important}.sitenav .brand{display:none}}
+@media (max-width:1500px){.sitenav{font-size:10.2px!important;gap:2px!important;padding:6px 6px 0!important}.sitenav a{padding:3px 3px!important}.sitenav .brand{display:none}}
 .sitenav a.home{margin-left:auto}
 header{flex:none;max-width:none!important;width:100%;padding:6px 22px 0!important}
 header h1{font-size:19px!important;margin:0!important;line-height:1.3}
