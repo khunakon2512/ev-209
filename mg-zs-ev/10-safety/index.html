@@ -44,11 +44,11 @@ dl{margin:0 0 18px;border-top:1px solid var(--line)}dl div{display:grid;grid-tem
 <section id="s1" hidden><h2>คุณเข้าใช้ในฐานะใด</h2><p class="sub">เลือกหมวดเพื่อไปกรอกรหัสผ่าน</p><p class="er" id="e1" role="alert" style="margin:0 0 14px"></p><div id="cats"></div></section>
 <section id="s2" hidden><h2>เข้าสู่บทเรียน</h2><p class="sub">กรอกข้อมูล แล้วใส่รหัสผ่านที่ได้รับ</p>
 <div class="pick"><span class="ic" id="pi"></span><b id="pn"></b><button class="txt" type="button" id="back">เปลี่ยน</button></div>
-<form id="f" novalidate><p class="tr">ช่วงทดลอง: ระบบยังไม่บันทึกหรือส่งข้อมูลที่กรอก</p>
+<form id="f" novalidate><p class="tr" id="tr">ช่วงทดลอง: ยังไม่บันทึกข้อมูลที่กรอก เมื่อเปิดใช้จริงจะใช้สรุปว่าสื่อถูกนำไปใช้ที่ใดบ้าง และไม่ถามชื่อ</p>
 <div id="ask"><div class="f" id="fl"><span id="ll">ระดับที่สอน</span><div class="seg" id="seg" role="group" aria-labelledby="ll"><button type="button" aria-pressed="false">อาชีวศึกษา</button><button type="button" aria-pressed="false">มหาวิทยาลัย</button></div><p class="er" id="el" role="alert"></p></div>
-<div class="f" id="fr"><label for="role">สถานะของคุณ</label><input class="t" id="role" placeholder="เช่น ผู้ปกครอง ผู้สนใจทั่วไป"><p class="er" id="er" role="alert"></p></div>
-<div class="f" id="fo"><label for="org" id="lo"></label><input class="t" id="org" autocomplete="organization"><p class="er" id="eo" role="alert"></p></div>
-<div class="f" id="fj"><label for="job" id="lj"></label><input class="t" id="job"><p class="er" id="ej" role="alert"></p><label class="ck" id="no"><input type="checkbox" id="none"><span>ยังไม่มีสังกัดหรือไม่ได้ทำงาน</span></label></div>
+<div class="f" id="fr"><label for="role">สถานะของคุณ</label><input class="t" id="role" maxlength="80" placeholder="เช่น ผู้ปกครอง ผู้สนใจทั่วไป"><p class="er" id="er" role="alert"></p></div>
+<div class="f" id="fo"><label for="org" id="lo"></label><input class="t" id="org" autocomplete="off" maxlength="120" list="dl1"><datalist id="dl1"></datalist><p class="er" id="eo" role="alert"></p></div>
+<div class="f" id="fj"><label for="job" id="lj"></label><input class="t" id="job" autocomplete="off" maxlength="80" list="dl2"><datalist id="dl2"></datalist><p class="er" id="ej" role="alert"></p><label class="ck" id="no"><input type="checkbox" id="none"><span>ยังไม่มีสังกัดหรือไม่ได้ทำงาน</span></label></div>
 </div>
 <div class="f"><label for="pass">รหัสผ่าน</label><div class="pw"><input class="t" id="pass" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="txt" type="button" id="eye" aria-pressed="false">แสดง</button></div>
 <label class="ck" id="kl"><input type="checkbox" id="keep"><span>จำไว้ในเครื่องนี้ (อย่าติ๊กถ้าเป็นเครื่องส่วนกลาง)</span></label><p class="er" id="ep" role="alert"></p></div>
@@ -71,14 +71,22 @@ dl{margin:0 0 18px;border-top:1px solid var(--line)}dl div{display:grid;grid-tem
   function I(d){return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>'}
   function show(n){[0,1,2].forEach(function(k){$('s'+k).hidden=k!==n});document.querySelector('main').scrollTop=0}
   // TRIAL: the details are shown and checked, but nothing is stored or sent. When the Google Sheet is ready, send them after a successful sign-in.
-  var lv='',E=['el','er','eo','ej','ep'],LV={'อาชีวศึกษา':['วิทยาลัย','ชื่อวิทยาลัย','แผนกวิชา','เช่น ช่างยนต์ เทคนิคเครื่องกล'],'มหาวิทยาลัย':['มหาวิทยาลัย','ชื่อมหาวิทยาลัย','คณะ','เช่น ครุศาสตร์อุตสาหกรรม']};
+  var lv='',E=['el','er','eo','ej','ep'],LV={'อาชีวศึกษา':['วิทยาลัย','ชื่อวิทยาลัย','แผนกวิชา','เช่น ช่างยนต์ เทคนิคเครื่องกล'],'มหาวิทยาลัย':['มหาวิทยาลัย','ชื่อมหาวิทยาลัย','คณะ','เช่น คณะครุศาสตร์อุตสาหกรรม']};
+  // suggestions keep the spelling of names alike, so that the summary can be counted later; any other text may be typed
+  var RM='มหาวิทยาลัยเทคโนโลยีราชมงคล',KM='มหาวิทยาลัยเทคโนโลยีพระจอมเกล้า',U='มหาวิทยาลัย',SG={
+    uni:['ธัญบุรี','กรุงเทพ','พระนคร','รัตนโกสินทร์','สุวรรณภูมิ','ตะวันออก','ล้านนา','อีสาน','ศรีวิชัย'].map(function(x){return RM+x}).concat([KM+'ธนบุรี',KM+'พระนครเหนือ','สถาบันเทคโนโลยีพระจอมเกล้าเจ้าคุณทหารลาดกระบัง','จุฬาลงกรณ์มหาวิทยาลัย'],['เกษตรศาสตร์','ขอนแก่น','เชียงใหม่','ธรรมศาสตร์','บูรพา','นเรศวร','มหาสารคาม','สงขลานครินทร์','ศรีนครินทรวิโรฒ','เทคโนโลยีสุรนารี','อุบลราชธานี'].map(function(x){return U+x})),
+    fac:['คณะครุศาสตร์อุตสาหกรรม','คณะวิศวกรรมศาสตร์','คณะเทคโนโลยีอุตสาหกรรม','คณะศึกษาศาสตร์','คณะครุศาสตร์'],
+    dep:['ช่างยนต์','เทคนิคเครื่องกล','ยานยนต์ไฟฟ้า','ช่างไฟฟ้ากำลัง','ช่างอิเล็กทรอนิกส์','เมคคาทรอนิกส์'],
+    job:['ช่างเทคนิค','หัวหน้าช่าง','เจ้าของกิจการ','วิศวกร','ครูช่างยนต์','ครู','อาจารย์','ผู้ช่วยศาสตราจารย์','รองศาสตราจารย์','ผู้จัดการ','ฝ่ายฝึกอบรม','นักศึกษา']};
+  function sug(a,b){[['dl1',a],['dl2',b]].forEach(function(x){$(x[0]).innerHTML=(SG[x[1]]||[]).map(function(t){return '<option value="'+t+'">'}).join('')})}
   function V(i){return $(i).value.trim()}
   function clr(){E.forEach(function(k){$(k).textContent=''})}
   function lab(a,b,d,e){$('lo').textContent=a;$('org').placeholder=b;$('lj').textContent=d;$('job').placeholder=e}
-  function lev(t){lv=t;[].forEach.call($('seg').children,function(b){b.setAttribute('aria-pressed',b.textContent===t)});if(LV[t])lab.apply(null,LV[t])}
+  function lev(t){lv=t;[].forEach.call($('seg').children,function(b){b.setAttribute('aria-pressed',b.textContent===t)});if(LV[t]){lab.apply(null,LV[t]);t==='มหาวิทยาลัย'?sug('uni','fac'):sug('','dep')}}
   function off(v){$('org').disabled=$('job').disabled=v}
   function setup(){clr();lev('');$('role').value=$('org').value=$('job').value='';$('none').checked=false;off(false);
     $('fl').hidden=!c.lv;$('fr').hidden=!c.role;$('fo').hidden=$('fj').hidden=!c.org;$('no').hidden=!c.free;
+    $('tr').hidden=!c.org;sug(c.own||c.id==='expert'?'uni':'',c.own?'fac':'job');
     if(c.org){lab(c.org[0],c.org[1],c.job[0],c.job[1]);$('org').value=c.org[2]||'';$('job').value=c.job[2]||''}}
   function check(){clr();var B=[],n=$('none').checked;
     if(c.lv&&!lv)B.push(['el','เลือกระดับที่สอน',$('seg').children[0]]);if(c.role&&!V('role'))B.push(['er','ระบุสถานะของคุณ',$('role')]);
