@@ -23,6 +23,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .txt{background:none;border:0;color:var(--red);font-weight:600;min-height:44px;padding:0 10px;text-decoration:underline;text-underline-offset:3px}
 .f{margin-bottom:16px}.f>label:not(.ck),.f>span{display:block;font-weight:600;margin-bottom:6px}
 .t{width:100%;height:50px;padding:0 14px;font-size:17px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}.t:disabled{opacity:.45}.t::placeholder{color:var(--mute);opacity:.75}
+select.t{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 21px) 21px,calc(100% - 15px) 21px;background-size:6px 6px;background-repeat:no-repeat;color:var(--ink)}
 .pw{position:relative}.pw .t{padding-right:84px}.pw button{position:absolute;right:4px;top:3px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seg button{min-height:50px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font-weight:600}.seg [aria-pressed=true]{background:var(--btn);border-color:var(--btn);color:#fff}
 .ck{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:6px;line-height:1.35;color:var(--mute)}.ck input{width:20px;height:20px;accent-color:var(--btn)}
@@ -45,7 +46,10 @@ dl{margin:0 0 18px;border-top:1px solid var(--line)}dl div{display:grid;grid-tem
 <section id="s2" hidden><h2>เข้าสู่บทเรียน</h2><p class="sub">กรอกข้อมูล แล้วใส่รหัสผ่านที่ได้รับ</p>
 <div class="pick"><span class="ic" id="pi"></span><b id="pn"></b><button class="txt" type="button" id="back">เปลี่ยน</button></div>
 <form id="f" novalidate><p class="tr" id="tr">ช่วงทดลอง: ยังไม่บันทึกข้อมูลที่กรอก เมื่อเปิดใช้จริงจะใช้สรุปว่าสื่อถูกนำไปใช้ที่ใดบ้าง และไม่ถามชื่อ</p>
-<div id="ask"><div class="f" id="fl"><span id="ll">ระดับที่สอน</span><div class="seg" id="seg" role="group" aria-labelledby="ll"><button type="button" aria-pressed="false">อาชีวศึกษา</button><button type="button" aria-pressed="false">มหาวิทยาลัย</button></div><p class="er" id="el" role="alert"></p></div>
+<div id="ask"><div id="fs"><div class="f"><label for="pre">คำนำหน้า</label><select class="t" id="pre"><option value="">เลือกคำนำหน้า</option><option>นาย</option><option>นางสาว</option><option>นาง</option><option>ว่าที่ ร.ต.</option><option>ว่าที่ ร.ต.หญิง</option></select><p class="er" id="eq" role="alert"></p></div>
+<div class="f"><label for="nm">ชื่อ–นามสกุล</label><input class="t" id="nm" autocomplete="name" maxlength="100" placeholder="ไม่ต้องใส่คำนำหน้า"><p class="er" id="en" role="alert"></p></div>
+<div class="f"><label for="sid">รหัสนักศึกษา</label><input class="t" id="sid" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="เช่น 123456789012-3"><p class="er" id="es" role="alert"></p></div></div>
+<div class="f" id="fl"><span id="ll">ระดับที่สอน</span><div class="seg" id="seg" role="group" aria-labelledby="ll"><button type="button" aria-pressed="false">อาชีวศึกษา</button><button type="button" aria-pressed="false">มหาวิทยาลัย</button></div><p class="er" id="el" role="alert"></p></div>
 <div class="f" id="fr"><label for="role">สถานะของคุณ</label><input class="t" id="role" maxlength="80" placeholder="เช่น ผู้ปกครอง ผู้สนใจทั่วไป"><p class="er" id="er" role="alert"></p></div>
 <div class="f" id="fo"><label for="org" id="lo"></label><input class="t" id="org" autocomplete="off" maxlength="120" list="dl1"><datalist id="dl1"></datalist><p class="er" id="eo" role="alert"></p></div>
 <div class="f" id="fj"><label for="job" id="lj"></label><input class="t" id="job" autocomplete="off" maxlength="80" list="dl2"><datalist id="dl2"></datalist><p class="er" id="ej" role="alert"></p><label class="ck" id="no"><input type="checkbox" id="none"><span>ยังไม่มีสังกัดหรือไม่ได้ทำงาน</span></label></div>
@@ -62,7 +66,7 @@ dl{margin:0 0 18px;border-top:1px solid var(--line)}dl div{display:grid;grid-tem
   var C=[
 {id:'host',org:['มหาวิทยาลัย','ชื่อมหาวิทยาลัย','มหาวิทยาลัยเทคโนโลยีราชมงคลธัญบุรี'],job:['คณะ','ชื่อคณะ','คณะครุศาสตร์อุตสาหกรรม'],n:'อาจารย์ผู้ดูแลระบบ',s:'เปิดสอนในห้องเรียน ใช้รหัสเฉพาะ',own:1,i:'<path d="M3 4h18v11H3zM12 15v5M8 20h8M7 8h6M7 11h9"/>'},
 {id:'expert',org:['หน่วยงานที่สังกัด','ชื่อมหาวิทยาลัย บริษัท หรือหน่วยงาน'],job:['ตำแหน่งงาน','เช่น รองศาสตราจารย์ วิศวกร'],n:'ผู้เชี่ยวชาญภายนอก',s:'ประเมินและให้ข้อเสนอแนะต่อสื่อ',i:'<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 21l5-2.5L17 21l-1.5-7M9.5 9l2 2 3-3.5"/>'},
-{id:'student',n:'นักศึกษาปัจจุบัน',s:'หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี',i:'<path d="M2 9l10-5 10 5-10 5zM6 11.5V17c3 2.5 9 2.5 12 0v-5.500M22 9v6"/>'},
+{id:'student',st:1,n:'นักศึกษาปัจจุบัน',s:'หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี',i:'<path d="M2 9l10-5 10 5-10 5zM6 11.5V17c3 2.5 9 2.5 12 0v-5.500M22 9v6"/>'},
 {id:'alumni',free:1,org:['ที่ทำงานหรือสถานศึกษาปัจจุบัน','ชื่อบริษัท โรงเรียน หรือวิทยาลัย'],job:['ตำแหน่งงาน','เช่น ครูช่างยนต์ ช่างเทคนิค'],n:'ศิษย์เก่า',s:'สำเร็จการศึกษาจากหลักสูตรแล้ว',i:'<path d="M6 3h9l4 4v14H6zM15 3v4h4M9.500 12h6M9.500 16h4"/>'},
 {id:'business',org:['ชื่อสถานประกอบการ','ชื่ออู่ ศูนย์บริการ หรือบริษัท'],job:['ตำแหน่งงาน','เช่น เจ้าของกิจการ หัวหน้าช่าง'],n:'ผู้ประกอบการ',s:'อู่ ศูนย์บริการ บริษัท และโรงงาน',i:'<path d="M3 21V10l6 3.500V10l6 3.500V4h5v17zM7 17h2M12 17h2"/>'},
 {id:'teacher',lv:1,org:['ชื่อสถานศึกษา','ชื่อวิทยาลัยหรือมหาวิทยาลัย'],job:['แผนกวิชาหรือคณะ','เลือกระดับที่สอนก่อน'],n:'อาจารย์ผู้สอน',s:'ระดับอาชีวศึกษาหรือมหาวิทยาลัย',i:'<path d="M4 5c3-1.500 6-1 8 1 2-2 5-2.500 8-1v13c-3-1.500-6-1-8 1-2-2-5-2.500-8-1zM12 6v13"/>'},
@@ -71,7 +75,7 @@ dl{margin:0 0 18px;border-top:1px solid var(--line)}dl div{display:grid;grid-tem
   function I(d){return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>'}
   function show(n){[0,1,2].forEach(function(k){$('s'+k).hidden=k!==n});document.querySelector('main').scrollTop=0}
   // TRIAL: the details are shown and checked, but nothing is stored or sent. When the Google Sheet is ready, send them after a successful sign-in.
-  var lv='',E=['el','er','eo','ej','ep'],LV={'อาชีวศึกษา':['วิทยาลัย','ชื่อวิทยาลัย','แผนกวิชา','เช่น ช่างยนต์ เทคนิคเครื่องกล'],'มหาวิทยาลัย':['มหาวิทยาลัย','ชื่อมหาวิทยาลัย','คณะ','เช่น คณะครุศาสตร์อุตสาหกรรม']};
+  var lv='',E=['eq','en','es','el','er','eo','ej','ep'],LV={'อาชีวศึกษา':['วิทยาลัย','ชื่อวิทยาลัย','แผนกวิชา','เช่น ช่างยนต์ เทคนิคเครื่องกล'],'มหาวิทยาลัย':['มหาวิทยาลัย','ชื่อมหาวิทยาลัย','คณะ','เช่น คณะครุศาสตร์อุตสาหกรรม']};
   // suggestions keep the spelling of names alike, so that the summary can be counted later; any other text may be typed
   var RM='มหาวิทยาลัยเทคโนโลยีราชมงคล',KM='มหาวิทยาลัยเทคโนโลยีพระจอมเกล้า',U='มหาวิทยาลัย',SG={
     uni:['ธัญบุรี','กรุงเทพ','พระนคร','รัตนโกสินทร์','สุวรรณภูมิ','ตะวันออก','ล้านนา','อีสาน','ศรีวิชัย'].map(function(x){return RM+x}).concat([KM+'ธนบุรี',KM+'พระนครเหนือ','สถาบันเทคโนโลยีพระจอมเกล้าเจ้าคุณทหารลาดกระบัง','จุฬาลงกรณ์มหาวิทยาลัย'],['เกษตรศาสตร์','ขอนแก่น','เชียงใหม่','ธรรมศาสตร์','บูรพา','นเรศวร','มหาสารคาม','สงขลานครินทร์','ศรีนครินทรวิโรฒ','เทคโนโลยีสุรนารี','อุบลราชธานี'].map(function(x){return U+x})),
@@ -80,15 +84,18 @@ dl{margin:0 0 18px;border-top:1px solid var(--line)}dl div{display:grid;grid-tem
     job:['ช่างเทคนิค','หัวหน้าช่าง','เจ้าของกิจการ','วิศวกร','ครูช่างยนต์','ครู','อาจารย์','ผู้ช่วยศาสตราจารย์','รองศาสตราจารย์','ผู้จัดการ','ฝ่ายฝึกอบรม','นักศึกษา']};
   function sug(a,b){[['dl1',a],['dl2',b]].forEach(function(x){$(x[0]).innerHTML=(SG[x[1]]||[]).map(function(t){return '<option value="'+t+'">'}).join('')})}
   function V(i){return $(i).value.trim()}
+  // student number: the hyphen goes before the last digit by itself, because the number pad of a phone has no hyphen key
+  function dash(live){var b=$('sid'),d=b.value.replace(/\D/g,'').slice(0,13);b.value=d.length===13||(!live&&d.length>=10)?d.slice(0,-1)+'-'+d.slice(-1):d}
   function clr(){E.forEach(function(k){$(k).textContent=''})}
   function lab(a,b,d,e){$('lo').textContent=a;$('org').placeholder=b;$('lj').textContent=d;$('job').placeholder=e}
   function lev(t){lv=t;[].forEach.call($('seg').children,function(b){b.setAttribute('aria-pressed',b.textContent===t)});if(LV[t]){lab.apply(null,LV[t]);t==='มหาวิทยาลัย'?sug('uni','fac'):sug('','dep')}}
   function off(v){$('org').disabled=$('job').disabled=v}
-  function setup(){clr();lev('');$('role').value=$('org').value=$('job').value='';$('none').checked=false;off(false);
+  function setup(){clr();lev('');$('pre').value=$('nm').value=$('sid').value=$('role').value=$('org').value=$('job').value='';$('none').checked=false;off(false);
     $('fl').hidden=!c.lv;$('fr').hidden=!c.role;$('fo').hidden=$('fj').hidden=!c.org;$('no').hidden=!c.free;
-    $('tr').hidden=!c.org;sug(c.own||c.id==='expert'?'uni':'',c.own?'fac':'job');
+    $('fs').hidden=!c.st;$('tr').textContent='ช่วงทดลอง: ยังไม่บันทึกข้อมูลที่กรอก '+(c.st?'เมื่อเปิดใช้จริงจะใช้บันทึกการเข้าเรียนของนักศึกษา':'เมื่อเปิดใช้จริงจะใช้สรุปว่าสื่อถูกนำไปใช้ที่ใดบ้าง และไม่ถามชื่อ');sug(c.own||c.id==='expert'?'uni':'',c.own?'fac':'job');
     if(c.org){lab(c.org[0],c.org[1],c.job[0],c.job[1]);$('org').value=c.org[2]||'';$('job').value=c.job[2]||''}}
   function check(){clr();var B=[],n=$('none').checked;
+    if(c.st){dash();if(!V('pre'))B.push(['eq','เลือกคำนำหน้า',$('pre')]);if(!/^\S+\s+\S/.test(V('nm')))B.push(['en',V('nm')?'กรอกทั้งชื่อและนามสกุล เว้นวรรคคั่น':'กรอกชื่อและนามสกุล',$('nm')]);if(!/^\d{9,12}-\d$/.test(V('sid')))B.push(['es',V('sid')?'รหัสนักศึกษายังไม่ครบ':'กรอกรหัสนักศึกษา',$('sid')])}
     if(c.lv&&!lv)B.push(['el','เลือกระดับที่สอน',$('seg').children[0]]);if(c.role&&!V('role'))B.push(['er','ระบุสถานะของคุณ',$('role')]);
     if(c.org&&!n&&!V('org'))B.push(['eo','กรอก'+$('lo').textContent,$('org')]);if(c.org&&!n&&!V('job'))B.push(['ej','กรอก'+$('lj').textContent,$('job')]);
     if(!V('pass'))B.push(['ep','กรอกรหัสผ่าน',$('pass')]);B.forEach(function(b){$(b[0]).textContent=b[1]});if(B.length)B[0][2].focus();return !B.length}
@@ -121,6 +128,7 @@ dl{margin:0 0 18px;border-top:1px solid var(--line)}dl div{display:grid;grid-tem
   $('seg').onclick=function(e){if(e.target.tagName==='BUTTON'){lev(e.target.textContent);$('el').textContent=''}};$('none').onchange=function(){off($('none').checked);$('eo').textContent=$('ej').textContent=''};
   $('f').addEventListener('input',function(e){var b=e.target.closest('.f'),x=b&&b.querySelector('.er');if(x)x.textContent=''});
 
+  $('sid').oninput=function(){dash(true)};$('sid').onblur=function(){dash()};
   $('back').onclick=function(){c=null;$('e1').textContent='';show(1)};
   $('eye').onclick=function(){var s=$('pass').type==='password';$('pass').type=s?'text':'password';$('eye').textContent=s?'ซ่อน':'แสดง';$('eye').setAttribute('aria-pressed',s)};
   $('f').onsubmit=function(e){e.preventDefault();var code=$('pass').value.trim(),k=c;if(!check())return;busy(true);
