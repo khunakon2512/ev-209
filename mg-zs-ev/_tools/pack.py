@@ -25,6 +25,14 @@ def pack(src,out,cfgfile):
     keys=[{'id':a['id'],'name':a['name'],'k':b64(enc(key(a['code']),json.dumps({'view':a['view'],'key':cfg['views'][a['view']]}).encode()))} for a in cfg['accounts']]
     json.dump({'accounts':keys},open(os.path.join(out,'keys.json'),'w',encoding='utf8'),ensure_ascii=False)
     shell=open(os.path.join(HERE,'shell.html'),encoding='utf8').read(); extra={'acct':open(os.path.join(HERE,'acct.js'),encoding='utf8').read(),'wm':open(os.path.join(HERE,'wm.js'),encoding='utf8').read()}
+    # the list of lessons (hub.html) is the front page of the site: same sign-in screen, files next to keys.json
+    hub=open(os.path.join(HERE,'hub.html'),encoding='utf8').read(); assert hub.count('<div class="credit">')==1
+    face=lambda title,sub,root:shell.replace('{{TITLE}}',title).replace('{{SUB}}',sub).replace('{{ROOT}}',root).replace('{{SALT}}',SALT.hex()).replace('{{ITER}}',str(ITER))
+    for v in ('wm','clean'):
+        p=os.path.join(out,f'page.{v}.enc')
+        if v in used: open(p,'wb').write(enc(K[v],json.dumps({'files':{'index.html':hub.replace('<div class="credit">',('<script>'+extra['wm']+'</script>\n' if v=='wm' else '')+'<div class="credit">')},'blobs':[]},ensure_ascii=False).encode()))
+        elif os.path.exists(p): os.remove(p)
+    open(os.path.join(out,'index.html'),'w',encoding='utf8').write(face('บทเรียน MG ZS EV','สื่อการสอนระบบยานยนต์ไฟฟ้า 18 บท',''))
     for n in sorted(os.listdir(src)):
         d=os.path.join(src,n)
         if not (os.path.isdir(d) and n[:2].isdigit()): continue
@@ -43,8 +51,7 @@ def pack(src,out,cfgfile):
             for rel,b in blobs.items():
                 q=os.path.join(out,n,f'{rel}.{v}.enc'); os.makedirs(os.path.dirname(q),exist_ok=True); open(q,'wb').write(enc(K[v],b)); keep.add(f'{rel}.{v}.enc')
         m=re.search(r'<title>(.*?)</title>',files['index.html']); title=m.group(1) if m else 'MG ZS EV'
-        opts=''.join(f'<option value="{a["id"]}">{a["name"]}</option>' for a in cfg['accounts'])
-        open(os.path.join(out,n,'index.html'),'w',encoding='utf8').write(shell.replace('{{TITLE}}',title).replace('{{SALT}}',SALT.hex()).replace('{{ITER}}',str(ITER)).replace('{{ACCOUNTS}}',opts))
+        open(os.path.join(out,n,'index.html'),'w',encoding='utf8').write(face(title,'บทที่ '+n[:2]+' '+title.replace(' ของ MG ZS EV','').replace('MG ZS EV: ',''),'../'))
         for root,_,fs in os.walk(os.path.join(out,n)):      # nothing readable or outdated may stay behind
             for f in fs:
                 if os.path.relpath(os.path.join(root,f),os.path.join(out,n)).replace(os.sep,'/') not in keep: os.remove(os.path.join(root,f))
