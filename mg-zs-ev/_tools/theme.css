@@ -104,7 +104,6 @@ html.fitP .tabs button{flex:none;white-space:nowrap;padding:6px 11px!important;f
 html.fitP .card.stage{height:auto!important;min-height:0!important;overflow-x:auto;padding:8px!important}
 html.fitP .card.stage>svg.d{width:max(100%,680px)!important;height:auto!important;max-width:none!important;display:block}
 html.fitP .card.stage:has(canvas){height:56vh!important;overflow:hidden}
-html.fitP .card.stage:has(>svg.d)::before{content:'↔ เลื่อนซ้าย-ขวาเพื่อดูผังเต็ม หรือหมุนจอเป็นแนวนอน';display:block;position:sticky;left:0;font-size:11px;color:var(--mute);margin-bottom:4px}
 html.fitP .card:has(>svg.diag){overflow-x:auto}html.fitP svg.diag{width:max(100%,660px)!important;max-width:none}
 html.fitP .card:has(>table),html.fitP .card:has(>.list){overflow-x:auto}
 html.fitP .modes,html.fitP #v3bar,html.fitP #v3sigbar{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}

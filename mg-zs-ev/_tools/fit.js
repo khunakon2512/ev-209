@@ -69,11 +69,11 @@ function show(e,c,click){
   if(!title&&!extra&&!c.cv&&!click&&(!c.svg||t===c.svg))return hide();
   var h=body(title,c.P,extra,inter&&!pk&&!click?'คลิกเพื่อดูรายละเอียด':'');if(!h)return hide();
   tip.innerHTML=h;place(e.clientX,e.clientY)}
-/* โหมดชี้แล้วขึ้น เปิด/ปิดได้ด้วยปุ่มมุมขวาล่าง (จำค่าไว้ในเครื่อง) ปิดแล้วต้องคลิกหรือแตะ */
+/* โหมดชี้แล้วขึ้น เปิด/ปิดได้ในแผง ? (help.js) (จำค่าไว้ในเครื่อง) ปิดแล้วต้องคลิกหรือแตะ */
 var HK='mgzs-hover';try{window.MGHOVER=localStorage.getItem(HK)!=='0'}catch(_){window.MGHOVER=true}
-function hbtn(){if((matchMedia('(hover:none)').matches&&navigator.maxTouchPoints>0)||D.getElementById('mgHov'))return;var b=D.createElement('button');b.id='mgHov';b.type='button';b.style.cssText='position:fixed;right:8px;bottom:2px;z-index:12;font-size:11px;line-height:1.2;padding:2px 9px;border-radius:999px;cursor:pointer';
-function lab(){b.textContent='ชี้แล้วขึ้น: '+(window.MGHOVER?'เปิด':'ปิด');b.setAttribute('aria-pressed',window.MGHOVER);b.title=window.MGHOVER?'ชี้เมาส์ที่ชิ้นส่วนแล้วคำอธิบายขึ้นเอง กดเพื่อปิด':'ต้องคลิกที่ชิ้นส่วนก่อนจึงมีคำอธิบาย กดเพื่อเปิด'}
-b.addEventListener('click',function(e){e.stopPropagation();window.MGHOVER=!window.MGHOVER;try{localStorage.setItem(HK,window.MGHOVER?'1':'0')}catch(_){}lab();hide();['mapTip','v3tip'].forEach(function(i){var t=D.getElementById(i);if(t)t.style.display='none'})});lab();D.body.appendChild(b)}
+function hbtn(){if((matchMedia('(hover:none)').matches&&navigator.maxTouchPoints>0)||D.getElementById('mgHov'))return;var b=D.createElement('button');b.id='mgHov';b.type='button';
+function lab(){b.textContent=window.MGHOVER?'เปิดอยู่':'ปิดอยู่';b.setAttribute('aria-pressed',window.MGHOVER);b.title=window.MGHOVER?'ชี้เมาส์ที่ชิ้นส่วนแล้วคำอธิบายขึ้นเอง กดเพื่อปิด':'ต้องคลิกที่ชิ้นส่วนก่อนจึงมีคำอธิบาย กดเพื่อเปิด'}
+b.addEventListener('click',function(e){e.stopPropagation();window.MGHOVER=!window.MGHOVER;try{localStorage.setItem(HK,window.MGHOVER?'1':'0')}catch(_){}lab();hide();['mapTip','v3tip'].forEach(function(i){var t=D.getElementById(i);if(t)t.style.display='none'})});lab();window.MGHOVBTN=b}
 if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',hbtn);else hbtn();
 D.addEventListener('pointermove',function(e){
   if(!window.MGHOVER||e.pointerType!=='mouse'||pinned)return;if(show.ct&&Date.now()-show.ct<5000&&Math.abs(e.clientX-show.cx)+Math.abs(e.clientY-show.cy)<16)return;var c=ctx(e.target);clearTimeout(timer);
