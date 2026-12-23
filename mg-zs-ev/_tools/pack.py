@@ -11,6 +11,17 @@ import sys,os,json,zlib,hashlib,secrets,base64,re
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 ITER=250000
 SALT=bytes.fromhex('6d677a732d65762d3230393a726d7574')
+# lessons renumbered in Dec 2026: old address -> new address; old links keep working. Tabs of the old lesson 08 that now live in lesson 09 are listed by #tab.
+MOVED={'08-chassis':'08-brake','09-body':'10-body','10-safety':'11-safety','11-hvac':'12-hvac','12-electrical':'13-electrical','13-dtc':'14-dtc','14-symptom':'15-symptom','15-service':'16-service','16-lab':'17-lab','17-ev-deep':'18-ev-deep'}
+MOVED_TAB={'08-chassis':{'eps':'09-steering','susp':'09-steering','sys=eps':'09-steering'}}
+def moved(out):
+    import shutil
+    for a,b in MOVED.items():
+        d=os.path.join(out,a); shutil.rmtree(d,ignore_errors=True); os.makedirs(d)
+        open(os.path.join(d,'index.html'),'w',encoding='utf8').write(f'''<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>ย้ายไปหน้าใหม่</title>
+<script>var t={json.dumps(MOVED_TAB.get(a,{}))}[location.hash.slice(1)]||'{b}';location.replace('../'+t+'/'+location.search+location.hash)</script>
+<style>body{{font:16px/1.6 system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;background:#eef4f5;color:#12333a}}a{{color:#0b7285;font-weight:700}}</style></head>
+<body><p>หน้านี้ย้ายไปบทที่ {b[:2]} แล้ว <a href="../{b}/">เปิดหน้าใหม่</a></p></body></html>''')
 HERE=os.path.dirname(os.path.abspath(__file__))
 b64=lambda b:base64.b64encode(b).decode()
 def key(code): return hashlib.pbkdf2_hmac('sha256',code.encode(),SALT,ITER,32)
@@ -32,7 +43,7 @@ def pack(src,out,cfgfile):
         p=os.path.join(out,f'page.{v}.enc')
         if v in used: open(p,'wb').write(enc(K[v],json.dumps({'files':{'index.html':hub.replace('<div class="credit">',('<script>'+extra['wm']+'</script>\n' if v=='wm' else '')+'<div class="credit">')},'blobs':[]},ensure_ascii=False).encode()))
         elif os.path.exists(p): os.remove(p)
-    open(os.path.join(out,'index.html'),'w',encoding='utf8').write(face('บทเรียน MG ZS EV','สื่อการสอนระบบยานยนต์ไฟฟ้า 18 บท',''))
+    open(os.path.join(out,'index.html'),'w',encoding='utf8').write(face('บทเรียน MG ZS EV','สื่อการสอนระบบยานยนต์ไฟฟ้า 19 บท',''))
     for n in sorted(os.listdir(src)):
         d=os.path.join(src,n)
         if not (os.path.isdir(d) and n[:2].isdigit()): continue
@@ -58,6 +69,7 @@ def pack(src,out,cfgfile):
         for root,ds,fs in os.walk(os.path.join(out,n),topdown=False):
             if root!=os.path.join(out,n) and not os.listdir(root): os.rmdir(root)
         print(n,len(files),'files',list(blobs),used,os.path.getsize(os.path.join(out,n,f'page.{used[0]}.enc')),'bytes')
+    moved(out)
 def unpack(out,dst,code):
     raw=key(code); hit=None
     for a in json.load(open(os.path.join(out,'keys.json'),encoding='utf8'))['accounts']:
