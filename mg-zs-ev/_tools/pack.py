@@ -35,13 +35,15 @@ def pack(src,out,cfgfile):
     K={v:base64.b64decode(cfg['views'][v]) for v in used}
     keys=[{'id':a['id'],'name':a['name'],'k':b64(enc(key(a['code']),json.dumps({'view':a['view'],'key':cfg['views'][a['view']]}).encode()))} for a in cfg['accounts']]
     json.dump({'accounts':keys},open(os.path.join(out,'keys.json'),'w',encoding='utf8'),ensure_ascii=False)
-    shell=open(os.path.join(HERE,'shell.html'),encoding='utf8').read(); extra={'acct':open(os.path.join(HERE,'acct.js'),encoding='utf8').read(),'wm':open(os.path.join(HERE,'wm.js'),encoding='utf8').read()}
+    shell=open(os.path.join(HERE,'shell.html'),encoding='utf8').read(); extra={k:open(os.path.join(HERE,k+'.js'),encoding='utf8').read() for k in ('acct','wm','exam')}
+    # exercises: address of the teacher's web app (public by nature); empty file = not connected yet
+    u=os.path.join(HERE,'exam-url.txt'); extra['exam']=extra['exam'].replace('{{EXAM_URL}}',open(u,encoding='utf8').read().strip() if os.path.exists(u) else '')
     # the list of lessons (hub.html) is the front page of the site: same sign-in screen, files next to keys.json
     hub=open(os.path.join(HERE,'hub.html'),encoding='utf8').read(); assert hub.count('<div class="credit">')==1
     face=lambda title,sub,root:shell.replace('{{TITLE}}',title).replace('{{SUB}}',sub).replace('{{ROOT}}',root).replace('{{SALT}}',SALT.hex()).replace('{{ITER}}',str(ITER))
     for v in ('wm','clean'):
         p=os.path.join(out,f'page.{v}.enc')
-        if v in used: open(p,'wb').write(enc(K[v],json.dumps({'files':{'index.html':hub.replace('<div class="credit">',('<script>'+extra['wm']+'</script>\n' if v=='wm' else '')+'<div class="credit">')},'blobs':[]},ensure_ascii=False).encode()))
+        if v in used: open(p,'wb').write(enc(K[v],json.dumps({'files':{'index.html':hub.replace('<div class="credit">','<script>'+extra['exam']+'</script>\n'+('<script>'+extra['wm']+'</script>\n' if v=='wm' else '')+'<div class="credit">')},'blobs':[]},ensure_ascii=False).encode()))
         elif os.path.exists(p): os.remove(p)
     open(os.path.join(out,'index.html'),'w',encoding='utf8').write(face('บทเรียน MG ZS EV','สื่อการสอนระบบยานยนต์ไฟฟ้า 19 บท',''))
     for n in sorted(os.listdir(src)):
@@ -56,7 +58,7 @@ def pack(src,out,cfgfile):
         os.makedirs(os.path.join(out,n),exist_ok=True); keep={'index.html'}
         assert files['index.html'].count('<div class="credit">')==1,n
         for v in used:
-            add='<script>'+extra['acct']+'</script>\n'+('<script>'+extra['wm']+'</script>\n' if v=='wm' else '')
+            add='<script>'+extra['acct']+'</script>\n<script>'+extra['exam']+'</script>\n'+('<script>'+extra['wm']+'</script>\n' if v=='wm' else '')
             fv=dict(files); fv['index.html']=files['index.html'].replace('<div class="credit">',add+'<div class="credit">')
             open(os.path.join(out,n,f'page.{v}.enc'),'wb').write(enc(K[v],json.dumps({'files':fv,'blobs':list(blobs)},ensure_ascii=False).encode())); keep.add(f'page.{v}.enc')
             for rel,b in blobs.items():

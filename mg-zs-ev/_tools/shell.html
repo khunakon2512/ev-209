@@ -71,10 +71,10 @@ dl{margin:0 0 18px;border-top:1px solid var(--line)}dl div{display:grid;grid-tem
 {id:'business',org:['ชื่อสถานประกอบการ','ชื่ออู่ ศูนย์บริการ หรือบริษัท'],job:['ตำแหน่งงาน','เช่น เจ้าของกิจการ หัวหน้าช่าง'],n:'ผู้ประกอบการ',s:'อู่ ศูนย์บริการ บริษัท และโรงงาน',i:'<path d="M3 21V10l6 3.500V10l6 3.500V4h5v17zM7 17h2M12 17h2"/>'},
 {id:'teacher',lv:1,org:['ชื่อสถานศึกษา','ชื่อวิทยาลัยหรือมหาวิทยาลัย'],job:['แผนกวิชาหรือคณะ','เลือกระดับที่สอนก่อน'],n:'อาจารย์ผู้สอน',s:'ระดับอาชีวศึกษาหรือมหาวิทยาลัย',i:'<path d="M4 5c3-1.500 6-1 8 1 2-2 5-2.500 8-1v13c-3-1.500-6-1-8 1-2-2-5-2.500-8-1zM12 6v13"/>'},
 {id:'other',role:1,free:1,org:['องค์กรหรือหน่วยงานที่สังกัด','ชื่อองค์กรหรือหน่วยงาน'],job:['ตำแหน่งงาน','เช่น พนักงาน ข้าราชการ'],n:'อื่น ๆ',s:'ผู้สนใจทั่วไป',i:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/>'}];
-  var SALT='{{SALT}}',ITER={{ITER}},LS='mgzs-login',$=function(i){return document.getElementById(i)},c=null;
+  var SALT='{{SALT}}',ITER={{ITER}},LS='mgzs-login',pend=null,$=function(i){return document.getElementById(i)},c=null;
   function I(d){return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>'}
   function show(n){[0,1,2].forEach(function(k){$('s'+k).hidden=k!==n});document.querySelector('main').scrollTop=0}
-  // TRIAL: the details are shown and checked, but nothing is stored or sent. When the Google Sheet is ready, send them after a successful sign-in.
+  // TRIAL: the details are shown and checked, but nothing is sent. A student's name and number stay in this browser (mgzs-who) for the exercises (exam.js). When the research Sheet is ready, send the rest after a successful sign-in.
   var lv='',E=['eq','en','es','el','er','eo','ej','ep'],LV={'อาชีวศึกษา':['วิทยาลัย','ชื่อวิทยาลัย','แผนกวิชา','เช่น ช่างยนต์ เทคนิคเครื่องกล'],'มหาวิทยาลัย':['มหาวิทยาลัย','ชื่อมหาวิทยาลัย','คณะ','เช่น คณะครุศาสตร์อุตสาหกรรม']};
   // suggestions keep the spelling of names alike, so that the summary can be counted later; any other text may be typed
   var RM='มหาวิทยาลัยเทคโนโลยีราชมงคล',KM='มหาวิทยาลัยเทคโนโลยีพระจอมเกล้า',U='มหาวิทยาลัย',SG={
@@ -92,7 +92,7 @@ dl{margin:0 0 18px;border-top:1px solid var(--line)}dl div{display:grid;grid-tem
   function off(v){$('org').disabled=$('job').disabled=v}
   function setup(){clr();lev('');$('prx').hidden=true;$('prx').value=$('pre').value=$('nm').value=$('sid').value=$('role').value=$('org').value=$('job').value='';$('none').checked=false;off(false);
     $('fl').hidden=!c.lv;$('fr').hidden=!c.role;$('fo').hidden=$('fj').hidden=!c.org;$('no').hidden=!c.free;
-    $('fs').hidden=!c.st;$('tr').textContent='ช่วงทดลอง: ยังไม่บันทึกข้อมูลที่กรอก '+(c.st?'เมื่อเปิดใช้จริงจะใช้บันทึกการเข้าเรียนของนักศึกษา':'เมื่อเปิดใช้จริงจะใช้สรุปว่าสื่อถูกนำไปใช้ที่ใดบ้าง และไม่ถามชื่อ');sug(c.own||c.id==='expert'?'uni':'',c.own?'fac':'job');
+    $('fs').hidden=!c.st;$('tr').textContent=c.st?'ชื่อและรหัสนักศึกษาเก็บไว้ในเครื่องนี้ และส่งให้อาจารย์เฉพาะเมื่อคุณกดส่งแบบฝึกหัด การเข้าสู่ระบบยังไม่ถูกบันทึก':'ช่วงทดลอง: ยังไม่บันทึกข้อมูลที่กรอก เมื่อเปิดใช้จริงจะใช้สรุปว่าสื่อถูกนำไปใช้ที่ใดบ้าง และไม่ถามชื่อ';sug(c.own||c.id==='expert'?'uni':'',c.own?'fac':'job');
     if(c.org){lab(c.org[0],c.org[1],c.job[0],c.job[1]);$('org').value=c.org[2]||'';$('job').value=c.job[2]||''}}
   function check(){clr();var B=[],n=$('none').checked;
     if(c.st){dash();if(!V('pre'))B.push(['eq','เลือกคำนำหน้า',$('pre')]);else if(V('pre')==='อื่น ๆ'&&!V('prx'))B.push(['eq','ระบุคำนำหน้า',$('prx')]);if(!/^\S+\s+\S/.test(V('nm')))B.push(['en',V('nm')?'กรอกทั้งชื่อและนามสกุล เว้นวรรคคั่น':'กรอกชื่อและนามสกุล',$('nm')]);if(!/^\d{9,12}-\d$/.test(V('sid')))B.push(['es',V('sid')?'รหัสนักศึกษายังไม่ครบ':'กรอกรหัสนักศึกษา',$('sid')])}
@@ -101,7 +101,7 @@ dl{margin:0 0 18px;border-top:1px solid var(--line)}dl div{display:grid;grid-tem
     if(!V('pass'))B.push(['ep','กรอกรหัสผ่าน',$('pass')]);B.forEach(function(b){$(b[0]).textContent=b[1]});if(B.length)B[0][2].focus();return !B.length}
   function say(t,ok){if(!ok)$(c?'ep':'e1').textContent=t}
   function busy(b){$('go').disabled=b;$('go').textContent=b?'กำลังตรวจรหัส…':'เข้าสู่บทเรียน'}
-  function drop(){[localStorage,sessionStorage].forEach(function(s){try{s.removeItem(LS);s.removeItem('mgzs-key')}catch(e){}})}
+  function drop(){[localStorage,sessionStorage].forEach(function(s){try{['mgzs-key','mgzs-who','mgzs-pin','mgzs-ex',LS].forEach(function(k){s.removeItem(k)})}catch(e){}})}
   function hex(h){var a=new Uint8Array(h.length/2);for(var i=0;i<a.length;i++)a[i]=parseInt(h.substr(i*2,2),16);return a}
   function b64(a){var s='';a.forEach(function(c){s+=String.fromCharCode(c)});return btoa(s)}
   function unb64(s){s=atob(s);var a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
@@ -114,7 +114,7 @@ dl{margin:0 0 18px;border-top:1px solid var(--line)}dl div{display:grid;grid-tem
   function run(raw0,save,id,who){var raw,ext,h_id;
     return unlock(raw0,id).then(function(h){raw=h.key;h_id=h.id;ext='.'+h.view+'.enc';window.__mgAcct={id:h.id,name:h.id==='host'?h.name:who||h.name};return get('page'+ext)}).then(function(buf){return open(raw,buf)}).then(function(p){
       var j=JSON.parse(new TextDecoder().decode(p)),files=j.files,html=files['index.html'];
-      if(save){drop();try{(save==='keep'?localStorage:sessionStorage).setItem(LS,JSON.stringify({k:b64(raw0),id:h_id,who:who}))}catch(e){}}
+      if(save){drop();try{(save==='keep'?localStorage:sessionStorage).setItem(LS,JSON.stringify({k:b64(raw0),id:h_id,who:who}));if(pend)localStorage.setItem('mgzs-who',JSON.stringify(pend))}catch(e){}}
       say('กำลังเปิดบทเรียน…',true);
       return Promise.all(j.blobs.map(function(n){return get(n+ext).then(function(b){return open(raw,b)}).then(function(d){return[n,URL.createObjectURL(new Blob([d]))]})})).then(function(bl){
         var map={};bl.forEach(function(x){map[x[0]]=x[1]});window.__mgBlob=map;
@@ -132,7 +132,7 @@ dl{margin:0 0 18px;border-top:1px solid var(--line)}dl div{display:grid;grid-tem
   $('sid').oninput=function(){dash(true)};$('sid').onblur=function(){dash()};
   $('back').onclick=function(){c=null;$('e1').textContent='';show(1)};
   $('eye').onclick=function(){var s=$('pass').type==='password';$('pass').type=s?'text':'password';$('eye').textContent=s?'ซ่อน':'แสดง';$('eye').setAttribute('aria-pressed',s)};
-  $('f').onsubmit=function(e){e.preventDefault();var code=$('pass').value.trim(),k=c;if(!check())return;busy(true);
+  $('f').onsubmit=function(e){e.preventDefault();var code=$('pass').value.trim(),k=c;if(!check())return;busy(true);pend=k.st?{p:V('pre')==='อื่น ๆ'?V('prx'):V('pre'),n:V('nm').replace(/\s+/g,' '),s:V('sid')}:null;
     derive(code).then(function(raw){return run(raw,k.own&&!$('keep').checked?'tab':'keep',k.own?'host':'student',k.n)}).catch(function(err){busy(false);say(err&&err.message==='code'?'รหัสผ่านไม่ถูกต้องสำหรับหมวด'+k.n:'โหลดบทเรียนไม่ได้ ตรวจการเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่');$('pass').select()})};
   var v=null;try{v=JSON.parse(sessionStorage.getItem(LS)||localStorage.getItem(LS))}catch(e){}
   if(v&&v.k&&v.id){show(0);run(unb64(v.k),'',v.id,v.who).catch(function(err){show(1);if(err&&err.message==='code'){drop();say('รหัสที่จำไว้ใช้ไม่ได้แล้ว กรุณาเข้าสู่ระบบใหม่')}else say('โหลดบทเรียนไม่ได้ ตรวจการเชื่อมต่ออินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่')})}else show(1);
