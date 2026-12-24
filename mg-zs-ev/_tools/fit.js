@@ -17,80 +17,49 @@ addEventListener('resize',fit);if(document.readyState!='loading')fit();else addE
 (function(){function defs(){if(document.getElementById('mgBlk'))return;var s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('width','0');s.setAttribute('height','0');s.setAttribute('aria-hidden','true');s.style.position='absolute';
 s.innerHTML='<defs><linearGradient id="mgBlk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--card) 97%,var(--accent))"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--card) 80%,var(--accent))"/></linearGradient><linearGradient id="mgHl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--hl) 70%,var(--card))"/><stop offset="1" style="stop-color:var(--hl)"/></linearGradient></defs>';document.body.appendChild(s)}
 if(document.body)defs();else addEventListener('DOMContentLoaded',defs)})();
-/* status tooltip: click or tap any diagram part to see its name, the tab's live readings, and (for selectable parts) its details */
+/* explanation box on the picture. It never repeats what is on screen: it opens only when a tap (or the mouse) changed an information card that is out of sight.
+   In the wide layout the side panel rolls to that card instead. The button beside "?" turns the box off (kept in this browser). */
 (function(){
-var D=document,tip,timer,lastEl=null,pinned=false,hideT;
+var D=document,tip,hideT,timer,snap=null,busy=false,sig=null,tb,toastT,to;
 var PEEK='#svS .zn,#svChg .pin,#svIO .io,#svIO .pinc,#svCy .cp,#svPh .phl,#svGnd .zn,#p-flow #svFl .st,#svHow .st,#svGw .zn,#svOt .zn,#svPin .pinc';
-var OWN='#svMap,.v3wrap,#mapTip,#v3tip';
+var OWN='#svMap,.v3wrap,#mapTip,#v3tip',HK='mgzs-hover';
+try{window.MGHOVER=localStorage.getItem(HK)!=='0'}catch(_){window.MGHOVER=true}
 function k(){var b=D.body;return b.offsetWidth?b.getBoundingClientRect().width/b.offsetWidth:1}
-function mk(){tip=D.createElement('div');tip.id='mgTip';tip.setAttribute('role','status');tip.style.cssText='position:fixed;z-index:60;pointer-events:none;display:none;max-width:310px;min-width:150px;font-size:12px;line-height:1.45;padding:8px 10px;border-radius:10px;background:var(--card,#fff);color:var(--ink,#111);border:1.5px solid var(--accent,#0b7285);box-shadow:0 8px 22px rgba(0,0,0,.28);max-height:60vh;overflow:hidden';D.body.appendChild(tip)}
-function esc(s){return String(s).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
-function clean(s){return String(s||'').replace(/\s+/g,' ').trim()}
-function label(t,svg){
-  var el=t,A=svg.getBoundingClientRect(),area=A.width*A.height;
-  while(el&&el!==svg){
-    if(el.tagName==='g'||el.tagName==='a'){var tx=el.querySelectorAll('text');if(tx.length&&tx.length<=6){var r=el.getBoundingClientRect();if(r.width*r.height<area*0.35){var s=[];for(var i=0;i<tx.length&&s.length<2;i++){var v=clean(tx[i].textContent);if(v&&!/^[\d.,\s%°+\-–]+$/.test(v))s.push(v)}if(s.length)return s.join(' · ')}}}
-    el=el.parentNode}
-  if(t.tagName==='rect'||t.tagName==='circle'||t.tagName==='ellipse'||t.tagName==='path'||t.tagName==='polygon'){var r=t.getBoundingClientRect();if(r.width*r.height<area*0.35&&r.width>6){var best=[],all=svg.querySelectorAll('text');for(var j=0;j<all.length&&best.length<2;j++){var q=all[j].getBoundingClientRect(),cx=q.left+q.width/2,cy=q.top+q.height/2;if(cx>r.left&&cx<r.right&&cy>r.top&&cy<r.bottom){var v=clean(all[j].textContent);if(v)best.push(v)}}if(best.length)return best.join(' · ')}}
-  if(t.tagName==='text'||t.tagName==='tspan'){var v=clean((t.closest('text')||t).textContent);if(v.length>1&&v.length<70)return v}
-  return ''}
-function rows(P){
-  var out=[],seen={};function add(a,b){a=clean(a).replace(/[:：]$/,'');b=clean(b);if(!b||b.length>90||seen[a+b])return;seen[a+b]=1;out.push([a.slice(0,46),b])}
-  var S=P.querySelector('.side')||P;
-  var pr=[];S.querySelectorAll('button[aria-pressed="true"]').forEach(function(b){var v=clean(b.textContent);if(v&&v.length<40&&pr.length<3)pr.push(v)});
-  if(pr.length)add('เลือกอยู่',pr.join(', '));
-  S.querySelectorAll('.ro > div').forEach(function(d){var b=d.querySelector('b');if(!b)return;var v=clean(b.textContent),l=clean(d.textContent).replace(v,'');add(l,v)});
-  S.querySelectorAll('b[id],span[id],td[id],strong[id],output').forEach(function(b){if(b.closest('.ro')||b.closest('button')||b.querySelector('button,input,select'))return;var v=clean(b.textContent);if(!v)return;var p=b.parentNode,l=clean(p.textContent).replace(v,'');if(l.length>60){var pv=b.previousSibling;l=pv?clean(pv.textContent):''}if(l.length>44)return;add(l,v)});
-  S.querySelectorAll('input[type=range]').forEach(function(i){var lb=i.closest('label')||i.parentNode;var l=clean(lb.textContent);if(l.length<60)add(l||'ค่าที่ตั้ง',i.value)});
-  if(out.length<3)S.querySelectorAll('table.sp tr').forEach(function(tr){var c=tr.children;if(c.length>=2&&out.length<7)add(c[0].textContent,c[1].textContent)});
-  var vd=S.querySelector('.verdict');if(vd)add('ผล',clean(vd.textContent).slice(0,88));
-  return out.slice(0,8)}
-function body(title,P,extra,hint){
-  var h=title?'<b style="font-size:13px">'+esc(title)+'</b>':'';
-  if(extra)h+='<div style="margin-top:4px">'+extra+'</div>';
-  else{var r=rows(P);if(r.length){h+='<div style="margin-top:4px;color:var(--mute,#666);font-size:11px">สถานะตอนนี้</div><table style="border-collapse:collapse;width:100%">'+r.map(function(x){return'<tr><td style="padding:1px 8px 1px 0;color:var(--mute,#666);vertical-align:top">'+esc(x[0])+'</td><td style="padding:1px 0;font-weight:700;text-align:right">'+esc(x[1])+'</td></tr>'}).join('')+'</table>'}}
-  if(hint)h+='<div style="margin-top:4px;color:var(--accent,#0b7285);font-size:11px">'+hint+'</div>';
-  return h}
+function mk(){tip=D.createElement('div');tip.id='mgTip';tip.setAttribute('role','status');tip.style.cssText='position:fixed;z-index:60;pointer-events:none;display:none;max-width:310px;min-width:150px;font-size:12px;line-height:1.45;padding:8px 10px;border-radius:10px;background:var(--card,#fff);color:var(--ink,#111);border:1.5px solid var(--accent,#0b7285);box-shadow:0 8px 22px rgba(0,0,0,.28);max-height:62%;overflow:hidden';D.body.appendChild(tip)}
+function hide(){clearTimeout(hideT);if(tip)tip.style.display='none'}
 function place(x,y){var z=k(),W=innerWidth/z,H=innerHeight/z;tip.style.display='block';var w=tip.offsetWidth,h=tip.offsetHeight,l=x/z+16,t=y/z+16;if(l+w>W-6)l=x/z-w-14;if(l<6)l=6;if(t+h>H-30)t=y/z-h-12;if(t<6)t=6;tip.style.left=l+'px';tip.style.top=t+'px'}
-function hide(){if(tip)tip.style.display='none';lastEl=null;pinned=false}
-function ctx(t){if(!t||!t.closest)return null;if(t.closest(OWN))return null;var P=t.closest('section.panel');if(!P)return null;var st=t.closest('.stage');if(!st)return null;var svg=t.closest('svg');if(svg&&svg.closest('button'))return null;return{P:P,st:st,svg:svg,cv:t.tagName==='CANVAS'?t:null}}
-function cardOf(P,fn){ // run fn, return html of the side card that changed
-  var S=P.querySelector('.side');if(!S)return fn(),'';var cards=[].slice.call(S.querySelectorAll('.card')),before=cards.map(function(c){return c.innerHTML});fn();
-  var best=null,bl=0;cards.forEach(function(c,i){if(c.innerHTML!==before[i]&&!c.querySelector('input,select')){var n=c.textContent.length;if(n>bl&&c.offsetParent){best=c;bl=n}}});
-  if(!best)return'';var cl=best.cloneNode(true);cl.querySelectorAll('.ccx').forEach(function(x){x.remove()});cl.querySelectorAll('button,a,.ref,script,svg').forEach(function(x){if(x.tagName==='A'){var sp=D.createElement('span');sp.textContent=x.textContent;x.parentNode.replaceChild(sp,x)}else if(x.tagName!=='svg'&&!x.classList.contains('ref'))x.remove();else if(x.classList&&x.classList.contains('ref'))x.remove()});
-  var t=clean(cl.textContent);if(t.length>420){cl.querySelectorAll('p.note,ol,ul').forEach(function(x,i){if(i>0)x.remove()})}
-  cl.querySelectorAll('h2,h3').forEach(function(x){x.style.cssText='font-size:13px;margin:0 0 3px'});cl.querySelectorAll('p').forEach(function(x){x.style.margin='3px 0'});cl.querySelectorAll('table').forEach(function(x){x.style.fontSize='11.5px'});
-  return cl.innerHTML}
-function show(e,c,click){
-  if(!tip)mk();var t=e.target,title=c.svg?label(t,c.svg):'',inter=c.svg&&getComputedStyle(t).cursor==='pointer'&&getComputedStyle(c.svg).cursor!=='pointer';
-  var pk=c.svg&&t.closest&&t.closest(PEEK),extra='';
-  if(click){tip.innerHTML=body(title,c.P,'','');} 
-  if(pk&&!click){var sig=pk.getAttribute('class')+JSON.stringify(pk.dataset);if(show.sig!==sig){show.sig=sig;show.busy=true;extra=cardOf(c.P,function(){pk.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:e.clientX,clientY:e.clientY}))});show.busy=false;show.html=extra}else extra=show.html||''}
-  if(!title&&!extra&&!c.cv&&!click&&(!c.svg||t===c.svg))return hide();
-  var h=body(title,c.P,extra,inter&&!pk&&!click?'คลิกเพื่อดูรายละเอียด':'');if(!h)return hide();
-  tip.innerHTML=h;place(e.clientX,e.clientY)}
-/* โหมดชี้แล้วขึ้น เปิด/ปิดได้ในแผง ? (help.js) (จำค่าไว้ในเครื่อง) ปิดแล้วต้องคลิกหรือแตะ */
-var HK='mgzs-hover';try{window.MGHOVER=localStorage.getItem(HK)!=='0'}catch(_){window.MGHOVER=true}
-function hbtn(){if((matchMedia('(hover:none)').matches&&navigator.maxTouchPoints>0)||D.getElementById('mgHov'))return;var b=D.createElement('button');b.id='mgHov';b.type='button';
-function lab(){b.textContent=window.MGHOVER?'เปิดอยู่':'ปิดอยู่';b.setAttribute('aria-pressed',window.MGHOVER);b.title=window.MGHOVER?'ชี้เมาส์ที่ชิ้นส่วนแล้วคำอธิบายขึ้นเอง กดเพื่อปิด':'ต้องคลิกที่ชิ้นส่วนก่อนจึงมีคำอธิบาย กดเพื่อเปิด'}
-b.addEventListener('click',function(e){e.stopPropagation();window.MGHOVER=!window.MGHOVER;try{localStorage.setItem(HK,window.MGHOVER?'1':'0')}catch(_){}lab();hide();['mapTip','v3tip'].forEach(function(i){var t=D.getElementById(i);if(t)t.style.display='none'})});lab();window.MGHOVBTN=b}
-if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',hbtn);else hbtn();
-D.addEventListener('pointermove',function(e){
-  if(!window.MGHOVER||e.pointerType!=='mouse'||pinned)return;if(show.ct&&Date.now()-show.ct<5000&&Math.abs(e.clientX-show.cx)+Math.abs(e.clientY-show.cy)<16)return;var c=ctx(e.target);clearTimeout(timer);
-  if(!c){if(tip&&tip.style.display!=='none')hide();show.sig=null;return}
-  if(tip&&tip.style.display!=='none'&&lastEl===e.target){place(e.clientX,e.clientY);return}
-  timer=setTimeout(function(){lastEl=e.target;show(e,c,false)},c.cv?420:130)},true);
-D.addEventListener('pointerleave',function(){clearTimeout(timer)},true);
-D.addEventListener('click',function(e){
-  if(show.busy||!e.isTrusted)return;var c=ctx(e.target);clearTimeout(timer);
-  if(!c){if(!e.target.closest||!e.target.closest('#mgTip'))hide();return}
-  show.ct=Date.now();show.cx=e.clientX;show.cy=e.clientY;
-  var pk0=c.svg&&e.target.closest(PEEK);if(pk0&&show.sig===pk0.getAttribute('class')+JSON.stringify(pk0.dataset)&&show.html){e.stopPropagation();e.preventDefault();if(!tip)mk();pinned=e.pointerType==='touch';return}
-  var P=c.P,S=P.querySelector('.side'),cards=S?[].slice.call(S.querySelectorAll('.card')):[],before=cards.map(function(x){return x.innerHTML}),x=e.clientX,y=e.clientY,tg=e.target,title=c.svg?label(tg,c.svg):'';
-  setTimeout(function(){if(!tip)mk();var html=cardOf(P,function(){}),ch='';cards.forEach(function(cd,i){if(!ch&&cd.innerHTML!==before[i]&&!cd.querySelector('input,select')&&cd.offsetParent){var cl=cd.cloneNode(true);cl.querySelectorAll('button,.ref').forEach(function(z){z.remove()});cl.querySelectorAll('h2,h3').forEach(function(z){z.style.cssText='font-size:13px;margin:0 0 3px'});cl.querySelectorAll('p').forEach(function(z){z.style.margin='3px 0'});ch=cl.innerHTML}});
-    var h=body(ch?'':title,P,ch,'');if(!h)return hide();tip.innerHTML=h;place(x,y);pinned=e.pointerType!=='mouse'&&!(e.detail&&matchMedia('(hover:hover)').matches);clearTimeout(hideT);if(pinned)hideT=setTimeout(hide,9000)},70)},true);
+function ctx(t){if(!t||!t.closest||t.closest(OWN))return null;var P=t.closest('section.panel');return P&&t.closest('.stage')&&!t.closest('button,input,select,a')?P:null}
+/* cards of the side panel, compared by their words only: running figures are not a change */
+function words(c){return c.textContent.replace(/[\d\s.,:%°+\-−–]+/g,'')}
+function take(P){var S=P.querySelector('.side'),o=[];if(S)S.querySelectorAll('.card').forEach(function(c){if(!c.querySelector('input,select'))o.push([c,words(c)])});return o}
+function changed(s){var best=null,n=0;s.forEach(function(q){var w=words(q[0]);if(w!==q[1]&&q[0].offsetParent&&w.length>n){best=q[0];n=w.length}});return best}
+window.MGSEEN=function(c){var r=c.getBoundingClientRect(),S=c.closest('.side'),s=S&&S.scrollHeight>S.clientHeight+2?S.getBoundingClientRect():null,f=D.querySelector('.credit'),B=f?f.getBoundingClientRect().top:innerHeight;if(B<innerHeight*.5)B=innerHeight;
+  var t=Math.max(r.top,s?s.top:0,0),b=Math.min(r.bottom,s?s.bottom:B,B);return b-t>=Math.min(90*k(),r.height*.6)};
+function clip(c){var cl=c.cloneNode(true);cl.querySelectorAll('.ccx,button,.ref,script,svg').forEach(function(x){x.remove()});cl.querySelectorAll('a').forEach(function(x){var sp=D.createElement('span');sp.textContent=x.textContent;x.parentNode.replaceChild(sp,x)});
+  if(cl.textContent.length>420)cl.querySelectorAll('p.note,ol,ul').forEach(function(x,i){if(i>0)x.remove()});
+  cl.querySelectorAll('h2,h3').forEach(function(x){x.style.cssText='font-size:13px;margin:0 0 3px'});cl.querySelectorAll('p').forEach(function(x){x.style.margin='3px 0'});cl.querySelectorAll('table').forEach(function(x){x.style.fontSize='11.5px'});return cl.innerHTML}
+/* wide layout: roll the side panel to the card; true when it could */
+window.MGROLL=function(c){var S=c.closest('.side');if(!S||!D.documentElement.classList.contains('fit16')||S.scrollHeight<=S.clientHeight+2)return false;S.scrollTo({top:S.scrollTop+(c.getBoundingClientRect().top-S.getBoundingClientRect().top)/k()-8,behavior:'smooth'});return true};
+function tell(c,x,y,mode){if(!c||window.MGSEEN(c)||mode!=='hover'&&window.MGROLL(c))return hide();
+  if(!window.MGHOVER)return hide();if(!tip)mk();clearTimeout(hideT);tip.innerHTML=clip(c);place(x,y);if(mode==='touch')hideT=setTimeout(hide,7000)}
+D.addEventListener('pointerdown',function(e){hide();var P=ctx(e.target);snap=P?take(P):null},true);
+D.addEventListener('click',function(e){if(busy||!e.isTrusted)return;clearTimeout(timer);var P=ctx(e.target),pk=P&&e.target.closest(PEEK),s=snap,x=e.clientX,y=e.clientY,m=e.pointerType==='mouse'||!e.pointerType?'mouse':'touch';snap=null;
+  if(pk&&sig===id(pk)){e.stopPropagation();e.preventDefault();return}   /* the mouse resting on it had already opened it */
+  if(P&&s)setTimeout(function(){tell(changed(s),x,y,m)},70)},true);
+function id(p){return p.getAttribute('class')+JSON.stringify(p.dataset)}
+/* mouse: resting on a hot spot opens its card, as a click would */
+D.addEventListener('pointermove',function(e){if(!window.MGHOVER||e.pointerType!=='mouse'||e.buttons)return;var P=ctx(e.target),pk=P&&e.target.closest(PEEK);clearTimeout(timer);
+  if(!pk){sig=null;if(tip&&tip.style.display!=='none')hide();return}
+  if(sig===id(pk))return;timer=setTimeout(function(){sig=id(pk);var s=take(P);busy=true;pk.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:e.clientX,clientY:e.clientY}));busy=false;tell(changed(s),e.clientX,e.clientY,'hover')},160)},true);
 D.addEventListener('keydown',function(e){if(e.key==='Escape')hide()});
-addEventListener('scroll',hide,true);
-D.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.tabs button,.sitenav a');if(b)hide()});
+addEventListener('scroll',function(e){if(tip&&tip.style.display!=='none')hide()},true);
+/* the button beside "?" */
+function face(){var on=window.MGHOVER;tb.setAttribute('aria-pressed',on);tb.title='กล่องคำอธิบายบนภาพ: '+(on?'เปิดอยู่ กดเพื่อปิด':'ปิดอยู่ กดเพื่อเปิด');tb.setAttribute('aria-label',tb.title);
+  tb.innerHTML='<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h14v9H9.5L6 16.8v-3.3H3z"/>'+(on?'<path d="M6.3 7.6h7.4M6.3 10.4h4.8"/>':'<path d="M2 18.5 18.5 1.8"/>')+'</svg>'}
+function say(t){if(!to){to=D.createElement('div');to.id='mgSay';to.setAttribute('role','status');D.body.appendChild(to)}to.textContent=t;to.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){to.hidden=true},2600)}
+function btn(){if(D.getElementById('mgHov'))return;tb=D.createElement('button');tb.id='mgHov';tb.type='button';face();D.body.appendChild(tb);
+  tb.addEventListener('click',function(e){e.stopPropagation();window.MGHOVER=!window.MGHOVER;try{localStorage.setItem(HK,window.MGHOVER?'1':'0')}catch(_){}face();hide();['mapTip','v3tip'].forEach(function(i){var t=D.getElementById(i);if(t)t.style.display='none'});
+    say(window.MGHOVER?'เปิดกล่องคำอธิบายบนภาพแล้ว':'ปิดกล่องคำอธิบายบนภาพแล้ว คำอธิบายยังอยู่ในแผง'+(D.documentElement.classList.contains('fitP')?'ด้านล่างภาพ':'ด้านข้าง'))})}
+if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',btn);else btn();
 })();
 (function(){document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.tabs button'),t=b&&b.parentNode;if(t&&t.scrollWidth>t.clientWidth)t.scrollTo({left:b.offsetLeft-(t.clientWidth-b.offsetWidth)/2,behavior:'smooth'})})})();
