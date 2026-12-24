@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ตัดไฟและล็อก LOTO 3D</title>
+<meta name="claude:search" content="เกม 3 มิติภาษาไทยฝึกขั้นตอนตัดไฟแรงสูง ล็อกและติดป้าย (LOTO) ของรถยนต์ไฟฟ้าทั่วไป ผู้เล่นเดินในโรงซ่อม กั้นพื้นที่ ตรวจถุงมือฉนวน ปิดสวิตช์ ถอดปลั๊กบริการ ล็อกกล่อง รอคายประจุ วัดยืนยันด้วยมิเตอร์ แล้วคืนสภาพรถ มีโหมดฝึกและโหมดสอบที่สุ่มอุปกรณ์ชำรุด">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&family=Sarabun:wght@400;600&display=swap">
+<style>
+/* Look: the walk-around 3D games of the quality-control course. Navy glass panels over the scene, cream dialogs.
+   Teal = things to do. Amber = helpers. Orange is kept for "energised / high voltage" only, red for danger. */
+:root{color-scheme:light;--bg:#F6F4EE;--card:#FFFFFF;--ink:#14263F;--soft:#4A5A70;--line:#DCD6C6;--navy:#14263F;--teal:#0E7C86;--tealD:#085059;--amb:#F6B93B;--ok:#1B7A6C;--hv:#D9541E;--bad:#A8323A;--bub:#EAF6F7}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#9FB4BF;color:var(--ink);font:16px/1.4 'Sarabun',Tahoma,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+h1,h2,h3{font-family:'Kanit',Tahoma,sans-serif;font-weight:500;margin:0}
+button{font-family:inherit}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+[hidden]{display:none!important}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+.hud{position:fixed;z-index:2;pointer-events:none;color:#fff}
+.hud button{pointer-events:auto}
+.pan{background:linear-gradient(180deg,rgba(24,52,84,.93),rgba(12,28,48,.93));border:2px solid rgba(255,255,255,.22);border-radius:14px;padding:7px 11px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+#hL{left:10px;top:10px;width:min(226px,calc(100vw - 196px))}
+#hL .r1{display:flex;justify-content:space-between;gap:6px;font:500 14px/1.3 'Kanit',sans-serif;white-space:nowrap}
+#hL .r1 span{color:#FFD98A}
+#hL .m{display:flex;justify-content:space-between;gap:6px;white-space:nowrap;font-size:13px;line-height:1.4;color:#D5E0EA}
+#hL .m b{font:500 14px 'Kanit',sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+#hR{right:10px;top:10px;display:flex;gap:8px;align-items:flex-start}
+#map{width:112px;height:82px;border-radius:12px;display:block;border:2px solid rgba(255,255,255,.22);box-shadow:0 6px 18px rgba(0,0,0,.28);background:linear-gradient(180deg,rgba(24,52,84,.93),rgba(12,28,48,.93))}
+#hR .bt{display:grid;gap:8px}
+#hR button{width:44px;height:44px;border-radius:14px;border:0;background:linear-gradient(180deg,#FFD15C,#F5A10B);box-shadow:0 4px 0 #A86400;color:#14263F;font:600 20px 'Kanit',sans-serif;cursor:pointer;display:grid;place-items:center}
+#q{left:50%;transform:translateX(-50%);top:104px;font:500 14px/1.35 'Kanit',sans-serif;text-align:center;border-radius:16px;padding:5px 14px;width:max-content;max-width:min(560px,94vw)}
+#chips{left:50%;transform:translateX(-50%);top:150px;display:flex;gap:4px;width:max-content;max-width:98vw}
+#chips span{font:500 11.5px/1.15 'Kanit',sans-serif;text-align:center;border-radius:9px;padding:3px 6px;background:rgba(16,34,56,.82);border:1.5px solid rgba(255,255,255,.25);color:#C8D4DF;white-space:nowrap}
+#chips span b{display:block;font-weight:500;font-size:12.5px;color:#fff}
+#chips .ok{background:rgba(20,104,92,.92);border-color:#7FD9C6}
+#chips .hv{background:rgba(186,66,16,.94);border-color:#FFC59E}
+#talk{left:50%;transform:translateX(-50%);bottom:168px;width:max-content;max-width:min(470px,94vw);font-size:15px;line-height:1.38;background:#FFFDF6;color:#14263F;border-radius:14px;padding:8px 13px;box-shadow:0 6px 20px rgba(0,0,0,.28);border-left:6px solid var(--teal)}
+#talk.no{border-left-color:var(--bad)}
+#talk b{font-family:'Kanit',sans-serif;font-weight:500}
+#stick{left:18px;bottom:44px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(16,34,56,.18),rgba(16,34,56,.5));border:2px solid rgba(255,255,255,.55);pointer-events:auto;touch-action:none}
+#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#C9D5DF);box-shadow:0 4px 10px rgba(0,0,0,.35)}
+#act{right:16px;bottom:58px;pointer-events:auto;min-width:118px;min-height:64px;max-width:54vw;border:0;border-radius:20px;background:linear-gradient(180deg,#19A3AE,#0B6E78);color:#fff;font:500 17px/1.2 'Kanit',sans-serif;padding:8px 16px;box-shadow:0 5px 0 #06444B;cursor:pointer}
+#act small{font:13px 'Sarabun',sans-serif;display:block}
+#act:active{transform:translateY(4px);box-shadow:0 1px 0 #06444B}
+#keys{left:14px;bottom:36px;background:rgba(255,255,255,.78);border-radius:9px;padding:3px 9px;font-size:13px;color:#14263F}
+.cr{position:fixed;left:0;right:0;bottom:0;z-index:9;margin:0;text-align:center;font-size:12px;line-height:1.2;background:rgba(16,34,56,.92);color:#fff;padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px));pointer-events:none;text-wrap:balance}
+#flash{position:fixed;inset:0;z-index:8;background:#fff;pointer-events:none;animation:fl 1.1s ease-out forwards}
+@keyframes fl{0%{background:#fff;opacity:1}18%{background:#fff;opacity:1}100%{background:#05080C;opacity:.96}}
+@media (prefers-reduced-motion:reduce){#flash{animation:none;background:#05080C;opacity:.96}}
+.ov{position:fixed;inset:0;background:rgba(10,18,30,.55);display:flex;align-items:center;justify-content:center;padding:12px 12px 34px;z-index:5}
+.ov.dark{background:rgba(5,8,12,.9);z-index:9}
+.dlg{background:var(--bg);color:var(--ink);border-radius:18px;max-width:540px;width:100%;max-height:calc(100vh - 50px);max-height:calc(100dvh - 50px);overflow:auto;padding:15px 14px;user-select:text;-webkit-user-select:text;touch-action:pan-y}
+.dlg *{touch-action:manipulation}
+.dlg h2{font-size:20px;line-height:1.25;margin-bottom:5px}
+.dlg h3{font-size:14.5px;margin:10px 0 3px}
+.dlg p,.dlg li{font-size:14.5px;margin:5px 0}
+.dlg ul{padding-left:20px;margin:6px 0}
+.who{font:500 13.5px 'Kanit',sans-serif;color:var(--teal);margin:0!important}
+.opt{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.o{text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 10px;cursor:pointer;font:13px/1.3 'Sarabun',sans-serif;min-height:48px}
+.o b{display:block;font:500 14.5px/1.3 'Kanit',sans-serif}
+.o.w{grid-column:1/-1}
+.o[aria-pressed=true]{border:2px solid var(--teal);background:var(--bub)}
+.o.done{border:2px solid var(--ok)}
+.res{border-left:4px solid var(--soft);padding:5px 9px;margin:8px 0 0;font-size:14.5px;background:var(--card);border-radius:0 10px 10px 0}
+.res.ok{border-color:var(--ok)}.res.no{border-color:var(--bad)}
+.res b{font-family:'Kanit',sans-serif;font-weight:500}
+.bb{width:100%;min-height:48px;border-radius:14px;border:0;background:var(--navy);color:#F6F4EE;font:500 16.5px 'Kanit',sans-serif;margin-top:10px;cursor:pointer;padding:6px 10px}
+.bb.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.bb.go{background:var(--teal)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lcd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;background:#1B2A22;color:#C9F7C0;border-radius:12px;padding:8px 12px;margin-top:8px;font:500 13px 'Kanit',sans-serif}
+.lcd b{font:600 26px/1.1 'Kanit',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.find p{margin:3px 0;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 11px;margin-top:8px}
+.card p,.card li{font-size:14px}
+.big{font:600 clamp(26px,7vw,34px)/1.1 'Kanit',sans-serif;color:var(--teal)}
+.grade{display:inline-block;font:600 26px/1 'Kanit',sans-serif;padding:6px 14px;border-radius:12px;background:var(--navy);color:#F6F4EE;margin-right:8px;vertical-align:middle}
+.note{font-size:12.5px!important;color:var(--soft)}.dlg a{color:var(--teal);font-weight:600}
+.dark .dlg{background:#11161D;color:#EEF1F5;border:1px solid #39424E}
+.dark .dlg h2{color:#fff}.dark .who{color:#FFB199}.dark .card{background:#1A222C;border-color:#39424E}.dark .note{color:#AFC0D4}
+.dark .bb{background:#F6F4EE;color:#14263F}.dark .bb.alt{background:#1A222C;color:#EEF1F5;border-color:#39424E}
+.qsel{display:flex;gap:6px}.qsel button{flex:1;min-height:40px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 13.5px 'Kanit',sans-serif;cursor:pointer}
+.qsel button[aria-pressed=true]{border:2px solid var(--teal);background:var(--bub)}
+#ovZ{align-items:flex-end;background:linear-gradient(180deg,rgba(10,18,30,0) 20%,rgba(10,18,30,.62))}
+#ovZ .dlg{max-height:78vh;max-height:78dvh}
+body:has(#ovZ:not([hidden])) .hud{visibility:hidden}
+@media (min-width:800px){#ovZ{align-items:center;justify-content:flex-start;padding-left:5vw;background:linear-gradient(90deg,rgba(10,18,30,.5),rgba(10,18,30,0) 65%)}#ovZ .dlg{max-height:calc(100vh - 50px);max-height:calc(100dvh - 50px)}}
+@media (min-width:900px) and (min-height:481px){#q{top:12px;max-width:calc(100vw - 500px)}#chips{top:56px}}
+@media (hover:hover) and (pointer:fine){#stick{display:none}#act{bottom:64px}#talk{bottom:76px}}
+@media (hover:none){#keys{display:none}}
+@media (max-width:600px){.cr{font-size:10.5px}.ov{padding-bottom:44px}.dlg{max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px)}}
+@media (max-width:430px){#chips{gap:3px}#chips span{padding:3px 4px;font-size:10.5px}#chips span b{font-size:11.5px}}
+/* phone held sideways: everything in one top strip, dialogs use the width */
+@media (max-height:480px){#hL{top:6px;padding:4px 9px}#hR{top:6px}#map{width:92px;height:67px}#hR button{width:38px;height:38px;font-size:17px}#hR .bt{gap:5px}
+ #q{top:6px;max-width:calc(100vw - 440px);font-size:13px;padding:4px 10px}#chips{top:auto;bottom:34px;left:50%}#chips span{font-size:10.5px;padding:2px 5px}#chips span b{font-size:11.5px}
+ #talk{bottom:74px;max-width:min(430px,calc(100vw - 330px));font-size:14px}#stick{bottom:36px;width:106px;height:106px}#act{bottom:42px;min-height:56px}
+ #zBody ul{display:none}.dlg{max-width:min(760px,96vw);padding:11px 13px}.dlg h2{font-size:18px}.opt{grid-template-columns:1fr 1fr}.o.w{grid-column:auto}.o{min-height:44px}#ovZ .dlg{max-height:calc(100vh - 44px);max-height:calc(100dvh - 44px)}#ovZ{align-items:center}}
+</style>
+</head>
+<body>
+<canvas id="gl" tabindex="0" aria-label="โรงซ่อมรถยนต์ไฟฟ้า 3 มิติ เดินด้วยปุ่มลูกศรหรือ WASD กด E เพื่อใช้งานจุดที่อยู่ใกล้"></canvas>
+<div class="hud pan" id="hL"><div class="r1"><b id="hM"></b><span id="hP"></span></div><div class="m"><span>คะแนน <b id="hS"></b></span><span>เวลา <b id="hT"></b></span></div><div class="m" id="hW"></div></div>
+<div class="hud" id="hR"><canvas id="map" width="224" height="164" aria-label="แผนที่ย่อ"></canvas><div class="bt"><button id="help" aria-label="วิธีเล่นและใบงาน">?</button><button id="snd" aria-label="เปิดหรือปิดเสียง"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h4l5 4V5L7 9z"/><path id="sndW"/></svg></button></div></div>
+<div class="hud pan" id="q" role="status"></div>
+<div class="hud" id="chips" aria-label="สถานะรถและผู้ปฏิบัติงาน"></div>
+<div class="hud" id="talk" role="status" hidden></div>
+<div class="hud" id="stick" aria-hidden="true"><i id="knob"></i></div>
+<button class="hud" id="act" hidden></button>
+<div class="hud" id="keys">WASD เดิน · ลากเมาส์หมุนกล้อง · E ใช้งาน</div>
+<div id="flash" aria-hidden="true" hidden></div>
+<div class="ov" id="ovD" hidden><div class="dlg" id="dBody"></div></div>
+<div class="ov" id="ovH" hidden><div class="dlg" id="hBody"></div></div>
+<div class="ov" id="ovR" hidden><div class="dlg" id="rBody"></div></div>
+<div class="ov" id="ovZ"><div class="dlg" id="zBody">
+<p class="who">ความปลอดภัยไฟฟ้าแรงดันสูง · รถยนต์ไฟฟ้าทั่วไป ไม่ผูกกับรุ่นรถ</p>
+<h2>ตัดไฟและล็อก LOTO 3D</h2>
+<p>คุณคือช่างที่ต้องเปลี่ยนสายแรงสูงของรถยนต์ไฟฟ้า เดินในโรงซ่อม ตัดไฟ ล็อกและติดป้าย ยืนยันว่าปลอดไฟ แล้วคืนสภาพรถให้ปลอดภัย</p>
+<ul><li><b>เดิน:</b> จอยสติ๊กซ้ายล่าง หรือปุ่ม WASD / ลูกศร · <b>หมุนกล้อง:</b> ลากบนจอ</li><li><b>ใช้งาน:</b> เดินเข้าใกล้จุดที่มีป้ายชื่อ แล้วกดปุ่มขวาล่าง หรือกด E</li><li>ทำผิดขั้นตอนที่อันตรายถึงชีวิต รอบนั้นจบทันที</li></ul>
+<h3>เลือกโหมด</h3>
+<div class="opt"><button class="o" data-m="ฝึก" disabled><b>โหมดฝึก</b>มีคำแนะนำขั้นต่อไป บอกเหตุผลทันทีเมื่อทำผิด</button><button class="o" data-m="สอบ" disabled><b>โหมดสอบ</b>ไม่มีตัวช่วย อุปกรณ์อาจชำรุด เฉลยตอนจบ</button></div>
+<h3>คุณภาพภาพ</h3><div id="qS"></div>
+<p class="note" id="zMsg">กำลังโหลดโรงซ่อม…</p>
+<p class="note">เกมฝึกลำดับความคิด ไม่ใช่คู่มือซ่อม งานจริงทำตามคู่มือของรถคันนั้นและอยู่ในความควบคุมของผู้สอน · มีเสียงและแสงวาบสั้น ๆ เมื่อเกิดเหตุ · เครื่องช้าหรือภาพไม่ขึ้น <a href="../loto/">เล่นแบบการ์ด 2 มิติ</a></p>
+</div></div>
+<p class="cr">© 2569 ผศ.คุณากร อนุวัตพาณิชย์ หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี · สื่อเพื่อการศึกษา สงวนสิทธิ์ ห้ามจำหน่ายหรือเผยแพร่โดยไม่ได้รับอนุญาต</p>
+<script src="../../lib/three-0.160.0.min.js"></script>
+<script>
+{
+'use strict';
+/* LOTO 3D: walk-around lockout/tagout trainer for a generic electric car (no brand, no model).
+   Files: engine.js (shared model kit, people, labels, sound) is pasted in at the ENGINE mark by build.py.
+   Order in this file: world, people, state and rules, actions, station menus, results, HUD, controls, loop. */
+const $=id=>document.getElementById(id);
+const T=window.THREE,RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* ===== engine pieces shared with the 3D games of the quality-control course (same author): model kit, people, labels, sound ===== */
+const C_={steel:0xC4CDD4,dark:0x2C3641,teal:0x15998C,tealD:0x0C6259,yel:0xFFB81C,org:0xF05A1A,wood:0xC08A4E,white:0xF4F1E8,navy:0x1D4478,skin:0xE9B78E,red:0xC03A35,blue:0x2378D0,green:0x4C9A57,grey:0x8896A0};
+/* ตัวก่อโมเดล: รวมทุกชิ้นเป็นเมชเดียว สีอยู่ที่จุดยอด ลดจำนวนครั้งที่วาด */
+const MAT=T&&new T.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:0,envMapIntensity:.42}),MET=T&&new T.MeshStandardMaterial({vertexColors:true,roughness:.24,metalness:.92,envMapIntensity:1.25});
+const ISM=new Set([C_.steel,C_.grey,0xDDE5EA]);
+/* กล่องลบมุม ให้ขอบรับแสงนุ่ม */
+function rbox(w,h,d){const m=Math.min(w,h,d);if(m<.07)return new T.BoxGeometry(w,h,d);const r=Math.min(.07,m*.3),g=new T.BoxGeometry(1,1,1,3,3,3).toNonIndexed(),p=g.attributes.position,n=g.attributes.normal,v=new T.Vector3(),B=[w/2-r,h/2-r,d/2-r],s=[0,0,0];
+ for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);s[0]=Math.sign(v.x);s[1]=Math.sign(v.y);s[2]=Math.sign(v.z);v.x-=s[0]/6;v.y-=s[1]/6;v.z-=s[2]/6;v.x=Math.abs(v.x)<1e-5||Math.sign(v.x)!==s[0]?0:v.x;v.y=Math.abs(v.y)<1e-5||Math.sign(v.y)!==s[1]?0:v.y;v.z=Math.abs(v.z)<1e-5||Math.sign(v.z)!==s[2]?0:v.z;v.normalize();p.setXYZ(i,B[0]*s[0]+v.x*r,B[1]*s[1]+v.y*r,B[2]*s[2]+v.z*r);n.setXYZ(i,v.x,v.y,v.z)}return g}
+function kit(ao){const L=[],m=new T.Matrix4(),e=new T.Euler(),q=new T.Quaternion(),c=new T.Color(),S=new T.Vector3();
+ const add=(g,x,y,z,col,rx,ry,rz,sx,sy,sz)=>{g=g.index?g.toNonIndexed():g;m.compose(new T.Vector3(x,y,z),q.setFromEuler(e.set(rx||0,ry||0,rz||0)),S.set(sx||1,sy||1,sz||1));g.applyMatrix4(m);L.push([g,c.set(col).clone(),ISM.has(col)]);return K};
+ const K={box:(w,h,d,x,y,z,col,rx,ry,rz)=>add(rbox(w,h,d),x,y,z,col,rx,ry,rz),
+  cyl:(a,b,h,x,y,z,col,rx,ry,rz,s)=>add(new T.CylinderGeometry(a,b,h,s||(Math.max(a,b)>.25?24:14)),x,y,z,col,rx,ry,rz),
+  cap:(r,h,x,y,z,col,rx,ry,rz)=>add(new T.CapsuleGeometry(r,h,4,12),x,y,z,col,rx,ry,rz),
+  ell:(r,x,y,z,sx,sy,sz,col)=>add(new T.SphereGeometry(r,16,12),x,y,z,col,0,0,0,sx,sy,sz),
+  sph:(r,x,y,z,col,half)=>add(half?new T.SphereGeometry(r,20,10,0,Math.PI*2,0,Math.PI/2):new T.SphereGeometry(r,18,13),x,y,z,col),
+  tor:(r,t,x,y,z,col,rx,ry,rz,arc)=>add(new T.TorusGeometry(r,t,8,20,arc||Math.PI*2),x,y,z,col,rx,ry,rz),
+  mesh(one){const mk=(L,mat)=>{let n=0;L.forEach(([g])=>n+=g.attributes.position.count);const P=new Float32Array(n*3),N=new Float32Array(n*3),Q=new Float32Array(n*3);let o=0;
+    L.forEach(([g,c])=>{const a=g.attributes.position,k=a.count;P.set(a.array,o*3);N.set(g.attributes.normal.array,o*3);for(let i=0;i<k;i++){const f=ao?.58+.42*Math.min(1,Math.max(0,a.getY(i))/.9):1;Q[(o+i)*3]=c.r*f;Q[(o+i)*3+1]=c.g*f;Q[(o+i)*3+2]=c.b*f}o+=k;g.dispose()});
+    const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(P,3));G.setAttribute('normal',new T.BufferAttribute(N,3));G.setAttribute('color',new T.BufferAttribute(Q,3));const M=new T.Mesh(G,mat);M.castShadow=M.receiveShadow=true;return M};
+   if(one)return mk(L,one);const a=L.filter(l=>!l[2]),b=L.filter(l=>l[2]);if(!b.length)return mk(a,MAT);if(!a.length)return mk(b,MET);const g=new T.Group();g.add(mk(a,MAT),mk(b,MET));return g}};return K}
+const eyes=(k,x,y,z,r=.17)=>{[-1,1].forEach(i=>k.ell(r,x+i*r*1.15,y,z,1,1.15,.7,0xFFFFFF).ell(r*.55,x+i*r*1.02,y-.02,z+r*.52,1,1.15,.5,0x14202E).sph(r*.17,x+i*r*1.02+r*.16,y+r*.22,z+r*.78,0xFFFFFF));return k.tor(r*.7,r*.13,x,y-r*1.45,z-.01,0x14202E,0,0,Math.PI,Math.PI)};
+
+/* ---------- คน ---------- */
+function body(k,o){const sk=o.skin||0xF0BC93,hr=o.hair||0x3A2418;
+ k.cyl(.2,.27,.5,0,1.02,0,o.shirt,0,0,0,20).ell(.215,0,1.27,0,1.15,.55,.95,o.shirt).ell(.27,0,.78,0,1.02,.6,.92,o.pants||C_.navy).tor(.262,.026,0,.85,0,0x2A1C12,Math.PI/2);
+ if(o.vest){const v=o.vest===2?0xFF6A13:0xD8E622;k.cyl(.222,.292,.46,0,1.04,0,v,0,0,0,20).cyl(.262,.272,.055,0,1.0,0,0xF3F6F8).cyl(.243,.25,.05,0,1.14,0,0xF3F6F8).box(.05,.44,.03,0,1.04,.262,0x2C3641,-.14)}
+ if(o.coat)k.cyl(.225,.38,.86,0,.86,0,o.coat,0,0,0,20).tor(.275,.03,0,.98,0,0x5E3D20,Math.PI/2).box(.07,.07,.03,0,.98,.3,C_.yel).ell(.24,0,1.27,0,1.1,.5,1,0x7C5230).box(.02,.5,.02,0,.75,.325,0x5E3D20,-.17);
+ if(o.belly)k.ell(.3,0,.99,.07,1.05,.95,.95,o.shirt);
+ k.cyl(.08,.09,.12,0,1.36,0,sk).ell(.3,0,1.63,0,1,.98,.95,sk).sph(.055,-.295,1.61,0,sk).sph(.055,.295,1.61,0,sk).sph(.036,0,1.58,.285,o.skin||0xE5A67C);
+ [-1,1].forEach(i=>k.ell(.043,i*.11,1.655,.268,.9,1.35,.5,0x1C1512).sph(.013,i*.11+.014,1.678,.292,0xFFFFFF).cap(.011,.06,i*.112,1.755,.262,hr,0,0,Math.PI/2+i*.14).ell(.042,i*.175,1.565,.226,1.2,.7,.4,0xEF9478));
+ k.tor(.055,.011,0,1.535,.272,0x8A3326,-.15,0,Math.PI,Math.PI);
+ const cr=()=>k.ell(.312,0,1.665,-.035,1.01,.95,.97,hr).ell(.2,-.1,1.86,.13,1.1,.45,.7,hr).ell(.16,.14,1.85,.14,1,.45,.7,hr);
+ if(o.hat==='helm')k.ell(.305,0,1.64,-.05,1,.85,.92,hr).sph(.335,0,1.71,0,o.hatC,1).tor(.33,.028,0,1.715,0,o.hatC,Math.PI/2).ell(.3,0,1.715,.17,.85,.09,.85,o.hatC).cap(.03,.34,0,2.025,0,o.hatC,Math.PI/2).ell(.07,0,1.86,.297,1,1,.35,0xFFFFFF);
+ else if(o.hat==='det')k.ell(.305,0,1.62,-.05,1,.85,.92,hr).sph(.335,0,1.71,0,0x9A6B3C,1).ell(.22,0,1.72,.3,1,.12,.9,0x7C5230).ell(.22,0,1.72,-.3,1,.12,.9,0x7C5230).tor(.332,.034,0,1.74,0,o.hatC,Math.PI/2).ell(.09,0,2.04,0,1.6,.4,.8,0x7C5230).ell(.1,-.31,1.82,0,.35,1.3,1,0x7C5230).ell(.1,.31,1.82,0,.35,1.3,1,0x7C5230);
+ else if(o.hat==='cap')k.ell(.305,0,1.62,-.05,1,.85,.92,hr).sph(.325,0,1.7,0,o.hatC,1).ell(.24,0,1.72,.3,.95,.1,1,o.hatC).sph(.03,0,2.02,0,o.hatC);
+ else if(o.hat==='bun'){cr();k.sph(.145,0,2.02,-.08,hr).tor(.1,.03,0,1.93,-.06,C_.org,Math.PI/2).ell(.09,-.285,1.56,0,.5,1.6,1,hr).ell(.09,.285,1.56,0,.5,1.6,1,hr)}
+ else if(o.hat==='bald')k.ell(.3,0,1.6,-.055,1.03,.66,.95,0xB9BDC0);
+ if(o.glass)k.tor(.082,.013,-.112,1.65,.288,0x14202E).tor(.082,.013,.112,1.65,.288,0x14202E).cap(.01,.05,0,1.66,.3,0x14202E,0,0,Math.PI/2);
+ if(o.stache)k.ell(.065,-.05,1.552,.29,1.2,.5,.5,0xF0F0F0).ell(.065,.05,1.552,.29,1.2,.5,.5,0xF0F0F0);
+ if(o.tie)k.box(.09,.36,.035,0,1.08,o.belly?.335:.25,C_.red,-.1).box(.09,.07,.05,0,1.28,.225,C_.red);return k}
+const boot=(k,x,y)=>k.ell(.13,x,y+.07,.05,.85,.62,1.35,0x2A1C12).box(.2,.045,.36,x,y+.022,.05,0x14181D);
+function person(o){const g=new T.Group(),k=body(kit(),o),sk=o.skin||0xF0BC93;
+ [-1,1].forEach(i=>{k.cap(.105,.42,i*.135,.4,0,o.pants||C_.navy);boot(k,i*.135,0);k.cap(.078,.3,i*.335,1.09,.02,o.shirt,0,0,i*.24).sph(.082,i*.395,.85,.05,sk)});
+ g.add(k.mesh(MAT));return g}
+function walker(o){const g=new T.Group(),b=body(kit(),o).mesh(MAT),sk=o.skin||0xF0BC93;g.add(b);
+ const limb=(x,y,arm)=>{const p=new T.Group();p.position.set(x,y,0);const k=kit();if(arm)k.cap(.078,.3,0,-.2,0,o.shirt).sph(.082,0,-.45,.02,o.glove||sk);else boot(k.cap(.105,.4,0,-.33,0,o.pants||C_.navy),0,-.73);p.add(k.mesh(MAT));p.rotation.z=arm?Math.sign(x)*.17:0;g.add(p);return p};
+ g.userData={L:limb(-.135,.73),R:limb(.135,.73),A:limb(-.3,1.28,1),B:limb(.3,1.28,1),b};return g}
+const lens=()=>kit().tor(.13,.022,0,0,0,C_.yel).cyl(.12,.12,.012,0,0,0,0xBFE8F5,Math.PI/2).cyl(.022,.026,.24,0,-.25,0,0x5E3D20).mesh(MAT);
+const swing=(g,t,a)=>{const u=g.userData,s=Math.sin(t)*a;u.L.rotation.x=s;u.R.rotation.x=-s;u.A.rotation.x=-s*.9;u.B.rotation.x=s*.9;u.b.position.y=Math.abs(Math.cos(t))*.04*a};
+
+function label(t,col='#14263F',bg='#FFFDF6'){const c=document.createElement('canvas'),x=c.getContext('2d'),f='500 40px Kanit,Tahoma,sans-serif';x.font=f;const w=Math.ceil(x.measureText(t).width)+44;c.width=w;c.height=68;x.font=f;x.fillStyle=bg;x.beginPath();x.roundRect?x.roundRect(0,0,w,68,34):x.rect(0,0,w,68);x.fill();x.fillStyle=col;x.textBaseline='middle';x.fillText(t,22,36);
+ const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;const s=new T.Sprite(new T.SpriteMaterial({map:tx,transparent:true,toneMapped:false,fog:false}));s.scale.set(w/68*.36,.36,1);return s}
+/* sound: synthesised, no files */
+let AC=null,MG,HUM,NB,mute=false;try{mute=localStorage.getItem('loto3d-mute')==='1'}catch(e){}
+function au(){if(!AC){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;try{AC=new A()}catch(e){return null}
+  const cp=AC.createDynamicsCompressor();cp.threshold.value=-12;MG=AC.createGain();MG.gain.value=mute?0:.85;MG.connect(cp);cp.connect(AC.destination);
+  NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  HUM=AC.createGain();HUM.gain.value=.035;HUM.connect(MG);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),o=AC.createOscillator(),og=AC.createGain();s.buffer=NB;s.loop=true;f.type='bandpass';f.frequency.value=210;f.Q.value=.8;s.connect(f);f.connect(HUM);o.type='sawtooth';o.frequency.value=55;og.gain.value=.12;o.connect(og);og.connect(HUM);s.start();o.start()}
+ if(AC.state==='suspended')AC.resume();return AC}
+/* f ความถี่, t เริ่มหลังกี่วินาที, d ยาว, v ดัง, to ความถี่ปลาย */
+function tone(f,t,d,v=.2,to=0,type='sine'){if(!au()||mute)return;const n=AC.currentTime+t,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,n);if(to)o.frequency.exponentialRampToValueAtTime(to,n+d);g.gain.setValueAtTime(.0001,n);g.gain.linearRampToValueAtTime(v,n+.012);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);g.connect(MG);o.start(n);o.stop(n+d+.05)}
+function hiss(t,d,v,f0,f1,type='lowpass'){if(!au()||mute)return;const n=AC.currentTime+t,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;s.loop=true;f.type=type;f.frequency.setValueAtTime(f0,n);f.frequency.exponentialRampToValueAtTime(f1,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);s.connect(f);f.connect(g);g.connect(MG);s.start(n,Math.random());s.stop(n+d+.05)}
+
+const SFX={
+ tap(){tone(620,0,.06,.09,480,'triangle')},
+ step(){hiss(0,.07,.09,700,220)},
+ ok(){[660,880].forEach((f,i)=>tone(f,i*.09,.24,.14))},
+ bad(){tone(196,0,.22,.12,0,'sawtooth');tone(147,.2,.36,.12,0,'sawtooth')},
+ say(){for(let i=0;i<4;i++)tone(240+Math.random()*160,i*.075,.07,.08,0,'triangle')},
+ lock(){tone(900,0,.05,.2,300,'square');tone(500,.08,.06,.18,200,'square')},
+ beep(){tone(1400,0,.12,.14,0,'square')},
+ zap(){hiss(0,.45,1.1,9000,900,'highpass');tone(110,0,.7,.9,40,'sawtooth');tone(60,.05,1.3,.7,28,'triangle')},
+ win(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.12,.34,.13,0,'triangle'))}};
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspend():AC.resume()});
+addEventListener('pointerdown',()=>au(),{capture:true});addEventListener('keydown',()=>au(),{capture:true});
+
+/* ================= world ================= */
+let scene,cam,ren,sun,player,ring,arrow,HM;
+const W2=13,D2=9.5,SOL=[],ST={},O={},FOLK={};
+const solid=(x,z,w,d)=>SOL.push([x-w/2,x+w/2,z-d/2,z+d/2]);
+const tex=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),c);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t};
+const HVC=0xF05A1A;                       /* orange = high-voltage parts only */
+
+function build(){
+ scene=new T.Scene();scene.fog=new T.Fog(0xC3D2D9,32,70);scene.background=new T.Color(0xB4C6CF);
+ cam=new T.PerspectiveCamera(55,1,.1,80);
+ ren=new T.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'});
+ ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=.9;
+ {/* a tiny lit room, so that metal has something to reflect */
+  const r=new T.Scene(),w=(c,a,b,d,x,y,z)=>{const m=new T.Mesh(new T.BoxGeometry(a,b,d),new T.MeshBasicMaterial({color:c}));m.position.set(x,y,z);r.add(m)};
+  r.background=new T.Color(0x9AA7AE);w(0x6E7478,20,.2,20,0,-4,0);w(0x2F6F6A,20,3,.2,0,-2.4,-9);const br=new T.Color(5,4.9,4.5);
+  for(let i=-2;i<3;i++){w(br,1.6,.1,7,i*3,6,0);w(new T.Color(2.4,3,3.4),2,3,.1,i*3.4,2.4,-8.8);w(new T.Color(2.8,2.6,2.2),.1,3,2,-9,2.4,i*3.4)}
+  const pm=new T.PMREMGenerator(ren);scene.environment=pm.fromScene(r,.03).texture;pm.dispose()}
+ scene.add(new T.HemisphereLight(0xE2EEFF,0xA39478,.72));
+ sun=new T.DirectionalLight(0xFFF0D2,2.5);sun.position.set(-8,20,11);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=3;
+ Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:60});sun.shadow.bias=-.0015;sun.shadow.normalBias=.04;scene.add(sun,sun.target);
+ walls();props();car();people();floor();
+ ring=new T.Mesh(new T.RingGeometry(.42,.54,28),new T.MeshBasicMaterial({color:0xF6B93B,transparent:true,opacity:.85}));ring.rotation.x=-Math.PI/2;ring.position.y=.02;scene.add(ring);
+ arrow=kit().box(.14,.04,.5,0,0,.2,C_.yel).cyl(0,.24,.36,0,0,.6,C_.yel,Math.PI/2,0,0,3).mesh();arrow.castShadow=false;scene.add(arrow);
+ HM=kit().cyl(0,.2,.3,0,.15,0,C_.yel,0,0,0,4).cyl(.2,0,.3,0,-.15,0,C_.yel,0,0,0,4).mesh(new T.MeshStandardMaterial({vertexColors:true,emissive:0x8A5A00,roughness:.3}));HM.castShadow=false;scene.add(HM);
+ resize();
+}
+
+function floor(){const S=64,X=a=>(a+W2)*S,Z=b=>(b+D2)*S;
+ const ft=tex(26*S,19*S,(x,c)=>{
+  x.fillStyle='#A9B6BB';x.fillRect(0,0,c.width,c.height);
+  for(let i=0;i<900;i++){const r=8+Math.random()*60;x.fillStyle=Math.random()<.5?'rgba(255,255,255,.04)':'rgba(40,52,60,.035)';x.beginPath();x.ellipse(Math.random()*c.width,Math.random()*c.height,r,r*.6,Math.random()*3,0,7);x.fill()}
+  x.strokeStyle='rgba(60,72,80,.15)';x.lineWidth=2;for(let i=0;i<=13;i++){x.beginPath();x.moveTo(i*2*S,0);x.lineTo(i*2*S,c.height);x.stroke()}for(let i=0;i<=10;i++){x.beginPath();x.moveTo(0,i*2*S-S/2);x.lineTo(c.width,i*2*S-S/2);x.stroke()}
+  const zone=(a,b,w,h,col,t,haz)=>{const p=X(a),q=Z(b);x.fillStyle=col;x.fillRect(p,q,w*S,h*S);x.save();x.beginPath();x.rect(p-9,q-9,w*S+18,h*S+18);x.rect(p+7,q+7,w*S-14,h*S-14);x.clip('evenodd');
+    x.fillStyle=haz?'#FFB81C':'#F4F6F4';x.fillRect(p-9,q-9,w*S+18,h*S+18);if(haz){x.strokeStyle='#27303A';x.lineWidth=11;for(let i=-h*S;i<w*S+h*S;i+=42){x.beginPath();x.moveTo(p+i,q-20);x.lineTo(p+i-h*S-40,q+h*S+20);x.stroke()}}x.restore();
+    x.fillStyle='rgba(20,38,63,.45)';x.font='600 34px Kanit,Tahoma,sans-serif';x.textAlign='center';x.fillText(t,p+w*S/2,q+h*S-16)};
+  zone(-4.3,-3.2,8.6,6.4,'#B7CDCA','ช่องซ่อมรถยนต์ไฟฟ้า · ไฟฟ้าแรงดันสูง',1);
+  zone(-9.7,-9.3,3.4,2.5,'#CDE3DF','อุปกรณ์ป้องกัน');zone(1.8,-9.3,3.4,2.5,'#EDD6D2','ล็อกและป้าย');zone(7.5,-9.3,4,2.7,'#D5DEEB','เครื่องมือวัด');
+  zone(-12.3,5.0,3.6,3.6,'#F3E6BE','กรวยและป้าย');zone(10.4,-1.6,2.3,3.2,'#E1D9EE','จุดพักรอ');zone(8.0,5.3,4.6,3.2,'#DDE8D3','ผู้สอน');
+  x.fillStyle='rgba(242,182,50,.9)';for(let i=0;i<12;i++)x.fillRect(X(-12.4+i*2.2),Z(4.25),70,12);
+  x.save();x.shadowColor='rgba(30,26,18,.55)';x.shadowBlur=24;x.shadowOffsetX=5000;SOL.forEach(s=>{x.fillStyle='#000';x.fillRect(X(s[0])-5000-3,Z(s[2])-3,(s[1]-s[0])*S+6,(s[3]-s[2])*S+6)});x.restore()});
+ ft.anisotropy=8;
+ const out=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshStandardMaterial({color:0x8E9599,roughness:1}));out.rotation.x=-Math.PI/2;out.position.y=-.05;scene.add(out);
+ const fl=new T.Mesh(new T.PlaneGeometry(26,19),new T.MeshStandardMaterial({map:ft,roughness:.42,metalness:0,envMapIntensity:.32}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;scene.add(fl);
+}
+
+function walls(){
+ const wall=(w,x0,z0,ry,win,sign)=>{const t=tex(2048,512,g=>{let q=g.createLinearGradient(0,0,0,512);q.addColorStop(0,'#F5F1E6');q.addColorStop(1,'#E3DCCB');g.fillStyle=q;g.fillRect(0,0,2048,512);
+   g.strokeStyle='rgba(110,100,80,.12)';g.lineWidth=2;for(let i=0;i<14;i++){g.beginPath();g.moveTo(0,i*26);g.lineTo(2048,i*26);g.stroke()}
+   q=g.createLinearGradient(0,350,0,512);q.addColorStop(0,'#17897F');q.addColorStop(1,'#0B5750');g.fillStyle=q;g.fillRect(0,350,2048,162);g.fillStyle='#FFB81C';g.fillRect(0,338,2048,12);
+   q=g.createLinearGradient(0,470,0,512);q.addColorStop(0,'rgba(0,0,0,0)');q.addColorStop(1,'rgba(0,0,0,.38)');g.fillStyle=q;g.fillRect(0,470,2048,42);
+   if(win)for(let i=0;i<win;i++){const X=120+i*(1808/win);g.fillStyle='#33414E';g.fillRect(X-8,50,236,170);for(let a=0;a<3;a++){q=g.createLinearGradient(0,56,0,214);q.addColorStop(0,'#86C8EC');q.addColorStop(1,'#FFF4D6');g.fillStyle=q;g.fillRect(X+a*76,58,68,154)}g.fillStyle='#FFFDF4';g.fillRect(X-14,218,248,11)}
+   if(sign){g.fillStyle='#12304F';g.fillRect(560,52,928,88);g.strokeStyle='#FFB81C';g.lineWidth=5;g.strokeRect(566,58,916,76);g.fillStyle='#fff';g.font='600 50px Kanit,Tahoma,sans-serif';g.textAlign='center';g.fillText(sign,1024,114)}});
+  const m=new T.Mesh(new T.PlaneGeometry(w,6.4),new T.MeshStandardMaterial({map:t,roughness:.86,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.1,envMapIntensity:.3}));m.position.set(x0,3.2,z0);m.rotation.y=ry;m.receiveShadow=true;scene.add(m)};
+ wall(26,0,-D2,0,0,'พื้นที่ซ่อมรถยนต์ไฟฟ้า · ผู้ไม่เกี่ยวข้องห้ามเข้า');wall(26,0,D2,Math.PI,0);wall(19,-W2,0,Math.PI/2,3);wall(19,W2,0,-Math.PI/2,3);
+}
+
+function cone(k,x,z){return k.box(.42,.04,.42,x,.02,z,0x27303A).cyl(.035,.17,.52,x,.3,z,C_.org,0,0,0,14).cyl(.075,.105,.1,x,.32,z,0xFFFFFF,0,0,0,14)}
+function padlock(col){return kit().box(.13,.12,.06,0,0,0,col).tor(.045,.014,0,.075,0,C_.steel,0,0,0,Math.PI).mesh()}
+function props(){const k=kit(1);
+ /* PPE cabinet */
+ k.box(1.7,2.05,.55,-8,1.03,-9.1,C_.teal).box(1.5,1.3,.04,-8,1.28,-8.81,0x1B2733).box(1.56,.05,.5,-8,1.3,-9.06,C_.tealD)
+  .ell(.13,-8.5,1.02,-8.78,.9,1.5,.45,0xE8B04A).ell(.13,-8.2,1.02,-8.78,.9,1.5,.45,0xE8B04A).box(.34,.26,.03,-7.6,1.02,-8.78,0xBFE8F5).box(.34,.05,.05,-7.6,1.16,-8.78,C_.dark)
+  .ell(.13,-8.5,1.62,-8.78,.9,1.5,.45,0xF0D58C).ell(.13,-8.2,1.62,-8.78,.9,1.5,.45,0xF0D58C).box(.3,.14,.03,-7.6,1.56,-8.78,0x2C3641).box(.5,.5,.03,-8,.36,-8.81,C_.yel);
+ solid(-8,-9.1,1.8,.7);
+ /* lock station: wall board, table, lock box */
+ k.box(1.8,1.05,.06,3.5,1.85,-9.45,C_.red).box(1.24,.82,.62,3.5,.41,-9.02,0x8896A0).box(1.3,.05,.68,3.5,.84,-9.02,C_.dark);
+ [C_.red,C_.yel,C_.blue,C_.red,C_.green,C_.blue].forEach((c,i)=>k.box(.11,.11,.05,2.85+i*.26,2.02,-9.4,c).tor(.04,.012,2.85+i*.26,2.09,-9.4,C_.steel,0,0,0,Math.PI).box(.1,.17,.012,2.85+i*.26,1.62,-9.41,i%2?0xFFFFFF:0xF6D365));
+ solid(3.5,-9.05,1.4,.8);
+ /* charger on the wall */
+ k.box(.44,.64,.16,-2.5,1.4,-9.4,C_.white).box(.28,.14,.02,-2.5,1.54,-9.31,0x14202E).box(.06,.06,.02,-2.5,1.28,-9.31,C_.green).cyl(.03,.03,.9,-2.5,.6,-9.42,C_.grey);
+ /* measuring bench */
+ k.box(2.5,.07,.84,9.5,.92,-9.0,C_.wood).box(2.36,.86,.74,9.5,.45,-9.0,C_.navy).box(2.5,1.05,.05,9.5,1.95,-9.45,0xD9C9A8)
+  .box(.17,.05,.28,8.85,.98,-8.95,C_.yel).box(.11,.02,.1,8.85,1.01,-8.98,0x1B2A22).box(.34,.17,.22,10.0,1.04,-9.0,0x3A4652).cyl(.022,.022,.02,9.9,1.13,-8.93,C_.green).cyl(.022,.022,.02,10.1,1.13,-8.93,C_.red)
+  .box(.5,.04,.3,9.4,.97,-9.05,C_.grey);
+ [0,1,2,3,4].forEach(i=>k.box(.05,.3+i%2*.12,.03,8.6+i*.42,1.95,-9.41,i%2?C_.steel:C_.dark));
+ solid(9.5,-9.0,2.6,.95);
+ /* cones and signs store */
+ for(let i=0;i<5;i++)k.cyl(.035,.17,.52,-11.4,.3+i*.085,7.4,C_.org,0,0,0,14);k.box(.42,.04,.42,-11.4,.02,7.4,0x27303A);
+ for(let i=0;i<4;i++)k.cyl(.035,.17,.52,-10.8,.3+i*.085,7.5,C_.org,0,0,0,14);k.box(.42,.04,.42,-10.8,.02,7.5,0x27303A);
+ k.box(.8,1.0,.05,-10.0,.52,7.7,C_.yel,-.22).box(.6,.34,.02,-10.0,.6,7.64,0x27303A,-.22).box(1.9,.05,.5,-10.8,.03,7.5,0x5B6670);
+ solid(-10.8,7.5,2.0,.9);
+ /* waiting bench and clock */
+ k.box(.5,.08,1.9,12.25,.46,0,C_.wood).box(.08,.5,1.9,12.55,.74,0,C_.wood).box(.4,.42,.08,12.25,.21,-.8,C_.dark).box(.4,.42,.08,12.25,.21,.8,C_.dark)
+  .cyl(.34,.34,.05,12.93,2.5,0,C_.white,0,0,Math.PI/2).cyl(.36,.36,.03,12.95,2.5,0,C_.dark,0,0,Math.PI/2).box(.02,.22,.03,12.9,2.6,0,C_.dark).box(.02,.03,.16,12.9,2.5,.07,C_.dark);
+ solid(12.3,0,.8,2.0);
+ /* teacher's desk */
+ k.box(.85,.06,1.8,10.4,.76,6.8,C_.wood).box(.78,.72,1.7,10.4,.37,6.8,0x9A7B52).box(.3,.02,.42,10.4,.8,6.6,C_.dark).box(.02,.26,.42,10.56,.92,6.6,C_.dark,0,0,-.2).box(.24,.02,.32,10.35,.8,7.25,C_.white);
+ solid(10.4,6.8,.95,1.9);solid(11.35,6.8,.6,.6);
+ /* odds and ends */
+ [0,1,2].forEach(i=>k.cyl(.36,.36,.24,-12.1,.13+i*.25,-4.2,0x15181C).cyl(.2,.2,.25,-12.1,.13+i*.25,-4.2,C_.grey));solid(-12.1,-4.2,.8,.8);
+ k.box(.9,.72,.5,6.0,.5,-5.6,C_.red).box(.92,.04,.52,6.0,.88,-5.6,C_.dark).box(.8,.02,.02,6.0,.62,-5.34,C_.steel).box(.8,.02,.02,6.0,.4,-5.34,C_.steel);[[5.62,-5.4],[6.38,-5.4],[5.62,-5.8],[6.38,-5.8]].forEach(p=>k.cyl(.06,.06,.05,p[0],.06,p[1],C_.dark,0,0,Math.PI/2));solid(6.0,-5.6,1.0,.6);
+ k.cyl(.11,.11,.5,12.75,.42,-5.5,C_.red).cyl(.04,.04,.12,12.75,.72,-5.5,C_.dark).box(.3,.4,.02,12.94,1.5,-5.5,C_.red);
+ k.cyl(.022,.022,1.7,5.55,1.5,-9.43,C_.yel).tor(.11,.02,5.55,2.42,-9.43,C_.yel,0,0,2.2,4.2).box(.5,.2,.02,5.55,2.75,-9.45,C_.white);
+ scene.add(k.mesh());
+ /* things that change during play */
+ const ck=kit();[[-4,-3],[0,-3.15],[4,-3],[-4,3],[4,3],[-4.25,0]].forEach(p=>cone(ck,p[0],p[1]));ck.box(.05,.9,.05,-.38,.45,3.36,C_.dark,.16).box(.05,.9,.05,.38,.45,3.36,C_.dark,.16).box(.05,.9,.05,-.38,.45,3.64,C_.dark,-.16).box(.05,.9,.05,.38,.45,3.64,C_.dark,-.16);
+ O.cones=new T.Group();O.cones.add(ck.mesh());
+ {const s=new T.Mesh(new T.PlaneGeometry(.86,.74),new T.MeshStandardMaterial({map:tex(344,296,g=>{g.fillStyle='#FFB81C';g.fillRect(0,0,344,296);g.strokeStyle='#14202E';g.lineWidth=10;g.strokeRect(8,8,328,280);g.fillStyle='#14202E';g.textAlign='center';g.font='600 52px Kanit,Tahoma,sans-serif';g.fillText('ห้ามเข้า',172,96);g.font='600 38px Kanit,Tahoma,sans-serif';g.fillText('งานไฟฟ้า',172,168);g.fillText('แรงดันสูง',172,226)}),roughness:.6,side:T.DoubleSide}));s.position.set(0,.52,3.39);s.rotation.x=-.16;O.cones.add(s)}
+ scene.add(O.cones);
+ O.box=kit().box(.52,.3,.36,0,0,0,C_.red).box(.2,.04,.05,0,.17,0,C_.dark).box(.16,.1,.02,0,0,.185,C_.steel).mesh();O.box.position.set(3.5,1.02,-9.0);scene.add(O.box);
+ O.lockMine=padlock(C_.red);O.lockMine.position.set(3.42,.98,-8.78);scene.add(O.lockMine);
+ O.lockMate=padlock(C_.blue);O.lockMate.position.set(3.6,.98,-8.78);scene.add(O.lockMate);
+ O.tag=new T.Mesh(new T.PlaneGeometry(.3,.4),new T.MeshStandardMaterial({map:tex(150,200,g=>{g.fillStyle='#fff';g.fillRect(0,0,150,200);g.fillStyle='#C03A35';g.fillRect(0,0,150,62);g.fillStyle='#fff';g.textAlign='center';g.font='600 34px Kanit,Tahoma,sans-serif';g.fillText('อันตราย',75,44);g.fillStyle='#14202E';g.font='600 26px Kanit,Tahoma,sans-serif';g.fillText('ห้ามจ่ายไฟ',75,104);g.font='500 20px Kanit,Tahoma,sans-serif';g.fillText('มีผู้ปฏิบัติงาน',75,144);g.fillText('ชื่อ: ช่างฝึกหัด',75,178)}),roughness:.7,side:T.DoubleSide}));O.tag.position.set(3.2,.86,-8.7);O.tag.rotation.x=-.12;scene.add(O.tag);
+ O.keyOut=kit().cyl(.035,.035,.012,0,0,0,C_.yel,Math.PI/2).box(.02,.11,.012,0,-.07,0,C_.yel).mesh();O.keyOut.position.set(3.88,1.0,-8.8);scene.add(O.keyOut);
+ const P=[[-2.5,1.08,-9.3],[-2.5,.2,-8.7],[-2.25,.05,-5.5],[-1.95,.06,-2.2],[-1.62,.42,-1.2],[-1.6,.86,-.95]].map(p=>new T.Vector3(p[0],p[1],p[2]));
+ O.cable=new T.Group();{const m=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(P),48,.034,8),new T.MeshStandardMaterial({color:0x1E2730,roughness:.7}));m.castShadow=true;O.cable.add(m,(()=>{const g=kit().cyl(.06,.06,.16,-1.6,.86,-1.0,0x1E2730,Math.PI/2).mesh();return g})())}scene.add(O.cable);
+ O.coil=kit().tor(.2,.034,-2.5,.95,-9.3,0x1E2730).tor(.17,.034,-2.5,.95,-9.27,0x1E2730).cyl(.05,.05,.16,-2.5,1.18,-9.26,0x1E2730).mesh();scene.add(O.coil);
+}
+
+function car(){const g=new T.Group(),BC=0x4F86A8,DK=0x1E252D,GL=0x15202A,CM=new T.MeshStandardMaterial({vertexColors:true,roughness:.3,metalness:.15,envMapIntensity:.95});
+ let k=kit();
+ /* body from the firewall back, tail, front wings, nose, floor of the front compartment, sills */
+ k.box(3.05,.64,1.8,-.63,.68,0,BC).ell(.5,-2.02,.72,0,.5,.6,1.74,BC).box(1.3,.56,.12,1.5,.72,.84,BC).box(1.3,.56,.12,1.5,.72,-.84,BC).box(.16,.5,1.8,2.08,.69,0,BC).ell(.5,2.1,.62,0,.3,.46,1.76,BC)
+  .box(1.3,.1,1.6,1.5,.5,0,DK).box(.06,.52,1.6,.9,.73,0,DK).box(4.2,.12,1.84,0,.36,0,DK).box(.05,.16,1.2,2.2,.62,0,DK)
+ /* cabin, roof, glass */
+  .box(2.125,.5,1.58,-.68,1.22,0,BC).box(1.9,.05,1.4,-.7,1.485,0,GL).box(.05,.56,1.42,.52,1.21,0,GL,0,0,.42).box(.05,.5,1.4,-1.86,1.2,0,GL,0,0,-.38)
+  .box(.07,.6,.08,.52,1.21,.75,BC,0,0,.42).box(.07,.6,.08,.52,1.21,-.75,BC,0,0,.42).box(.07,.54,.08,-1.86,1.2,.75,BC,0,0,-.38).box(.07,.54,.08,-1.86,1.2,-.75,BC,0,0,-.38)
+  .box(.8,.3,.03,-.1,1.24,.795,GL).box(.8,.3,.03,-.1,1.24,-.795,GL).box(.8,.3,.03,-1.1,1.24,-.795,GL)
+  .box(.05,.1,.42,2.175,.84,.6,0xF7FBFF).box(.05,.1,.42,2.175,.84,-.6,0xF7FBFF).box(.05,.12,.5,-2.2,.88,.55,C_.red).box(.05,.12,.5,-2.2,.88,-.55,C_.red)
+  .box(.1,.08,.18,.62,1.03,.97,BC).box(.1,.08,.18,.62,1.03,-.97,BC).box(.14,.03,.03,.2,.92,.915,0xC4CDD4).box(.14,.03,.03,.2,.92,-.915,0xC4CDD4).box(.14,.03,.03,-.8,.92,-.915,0xC4CDD4).box(.015,.5,.02,.42,.72,.905,DK).box(.015,.5,.02,-.52,.72,-.905,DK)
+ /* rear door opening on the near side, with the seat base where the service plug sits */
+  .box(.9,.5,.02,-.98,.74,.905,0x0B1015).box(.74,.14,.03,-.98,.58,.915,0x3B4652).cyl(.075,.075,.03,-1.6,.86,-.905,DK,Math.PI/2);
+ [[1.35,.9],[1.35,-.9],[-1.35,.9],[-1.35,-.9]].forEach(([a,b])=>k.cyl(.34,.34,.24,a,.34,b,0x15181C,Math.PI/2).cyl(.21,.21,.26,a,.34,b,0xC4CDD4,Math.PI/2).cyl(.07,.07,.28,a,.34,b,DK,Math.PI/2).tor(.4,.05,a,.33,b*.985,DK,0,0,0,Math.PI));
+ g.add(k.mesh(CM));
+ k=kit();   /* front compartment: inverter with orange connectors and cables, 12 V battery, coolant tank */
+ k.box(.66,.3,.52,1.45,.7,-.28,C_.steel).box(.5,.03,.4,1.45,.86,-.28,0xAEB8C0).cyl(.05,.05,.12,1.2,.9,-.42,HVC).cyl(.05,.05,.12,1.36,.9,-.42,HVC).cap(.035,.4,1.04,.84,-.42,HVC,0,0,1.2).cap(.035,.4,1.1,.83,-.3,HVC,0,0,1.3)
+  .box(.36,.24,.2,1.5,.67,.48,0x15181C).cyl(.03,.03,.06,1.38,.82,.48,C_.red).cyl(.03,.03,.06,1.62,.82,.48,C_.dark).box(.2,.2,.18,1.93,.65,.5,C_.white).cyl(.04,.04,.04,1.93,.77,.5,C_.blue).box(.16,.012,.1,1.52,.88,-.2,C_.yel)
+  .cyl(.012,.012,.78,1.86,1.36,.72,C_.steel,0,0,.32);
+ g.add(k.mesh());
+ const hd=kit().box(1.3,.05,1.74,.65,0,0,BC).mesh(CM),hg=new T.Group();hg.add(hd);hg.position.set(.92,1.02,0);hg.rotation.z=.8;g.add(hg);
+ const dr=kit().box(.88,.52,.05,-.44,0,0,BC).box(.74,.3,.03,-.44,.44,0,GL).box(.88,.04,.05,-.44,.61,0,BC).mesh(CM),dg=new T.Group();dg.add(dr);dg.position.set(-.53,.74,.93);dg.rotation.y=1.05;g.add(dg);
+ O.neg=kit().tor(.045,.016,0,0,0,C_.dark,Math.PI/2).cap(.02,.22,.12,-.02,0,C_.dark,0,0,1.2).mesh();g.add(O.neg);
+ const plug=()=>kit().box(.18,.09,.06,0,0,0,HVC).box(.11,.035,.08,0,.06,0,0x2C3641).mesh();
+ O.msd=plug();O.msd.position.set(-.98,.62,.94);g.add(O.msd);O.msdSeat=plug();O.msdSeat.position.set(-.75,.7,.96);O.msdSeat.rotation.z=.5;g.add(O.msdSeat);
+ O.drl=new T.Group();[-.6,.6].forEach(z=>{const m=new T.Mesh(new T.PlaneGeometry(.44,.08),new T.MeshBasicMaterial({color:0xBDF3FF}));m.position.set(2.205,.84,z);m.rotation.y=Math.PI/2;O.drl.add(m)});g.add(O.drl);
+ scene.add(g);solid(0,0,4.45,1.95);solid(-.78,1.3,.5,.7);
+}
+
+/* ---------- people ---------- */
+const MATE={x:-6,z:5,ry:0,t:0,i:0,w:0,goal:null,p:[[-6,5.6],[-10.5,2.5],[-7.5,-4.5],[-5.5,-6.5]]};
+function people(){
+ FOLK.teacher=person({shirt:0xF4F1E8,pants:0x4A5560,hat:'bald',glass:1,stache:1,tie:1});FOLK.teacher.position.set(11.35,0,6.8);FOLK.teacher.rotation.y=-Math.PI/2;scene.add(FOLK.teacher);
+ FOLK.mate=walker({shirt:0x4C9A57,pants:0x2C3641,vest:1,hat:'helm',hatC:C_.yel});scene.add(FOLK.mate);
+ player={g:null,x:0,z:7.2,ry:Math.PI,t:0,v:0};skin();
+ const L=(id,n,x,z,r,h,lx,lz,k)=>{const s=label(n);s.scale.multiplyScalar(k||1.25);s.userData={h:s.scale.y,a:s.scale.x/s.scale.y};s.position.set(lx==null?x:lx,h,lz==null?z:lz);scene.add(s);ST[id]={id,n,x,z,r,h,lb:s}};
+ L('cones','กรวยและป้ายเตือน',-10.7,5.9,1.6,1.75,-10.7,7.5);L('ppe','ตู้อุปกรณ์ป้องกัน',-8,-7.8,1.5,2.5,-8,-9);L('charger','สายชาร์จ',-1.75,-2.05,1.25,1.95,-1.6,-1.2,1);
+ L('lock','สถานีล็อกและป้าย',3.5,-7.7,1.5,2.75,3.5,-9.3);L('bench','โต๊ะเครื่องมือวัด',9.4,-7.6,1.6,2.8,9.5,-9.3);L('rest','จุดพักรอ',11.3,0,1.4,1.6,12.2,0);
+ L('desk','ผู้สอน',9.3,6.8,1.5,2.3,11.35,6.8);L('door','สวิตช์และกุญแจ',.75,2.0,1.05,2.0,.45,1.0,1);L('msd','ปลั๊กบริการ',-1.35,2.05,1.05,1.3,-1.3,1.55,1);
+ L('hood','ห้องเครื่อง',3.3,0,1.45,2.8,1.9,0,1);L('mate','เพื่อนช่าง',MATE.x,MATE.z,1.5,2.3,null,null,1);
+}
+function skin(){const p=G&&G.ppe,o={shirt:0x2D6FB3,pants:0x26374D,hat:'cap',hatC:0x1D4478,glass:p&&p.other?1:0};if(p&&p.on)o.glove=p.type==='c0'?0xE8B04A:p.type==='c00'?0xF0D58C:p.type==='work'?0x3D6FB0:0xE9E4D6;
+ if(player.g)scene.remove(player.g);player.g=walker(o);scene.add(player.g)}
+
+/* ================= state and rules ================= */
+const VP=400,LIM=30,WAIT=600,SPEED=6;
+let G=null,playing=false,near=null,talkT=0,cur=null;
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+('0'+s%60).slice(-2)};
+const prac=()=>G.mode==='ฝึก';
+function newGame(mode,sc){const ex=mode==='สอบ';
+ G={mode,phase:1,t:0,real:0,score:100,log:[],good:[],over:false,rk:{},
+  sc:Object.assign({glove:rnd(['ok','ok','expired','pinhole','cut']),meter:ex&&Math.random()<.35,hv:ex?rnd(['normal','normal','slow','stuck']):'normal',mate:ex&&Math.random()<.6},sc||{}),
+  cones:false,told:false,dtc:false,sw:'ready',key:'car',charge:true,v12:true,msd:'in',kept:false,box:{locked:false,tag:false,keyOut:false},offAt:null,swAt:null,v0:VP,
+  ppe:{type:null,kind:null,used:false,chk:{},on:false,other:false},meter:null,mBad:false,swapped:false,ref1:false,ref2:false,meas:null,lcd:null,
+  p2:{tools:false,clear:false,mateLock:false}};
+ Object.assign(player,{x:0,z:7.2,ry:Math.PI,t:0,v:0});yaw=0;pit=.52;Object.assign(MATE,{x:-6,z:5,i:0,w:0,goal:null,p:[[-6,5.6],[-10.5,2.5],[-7.5,-4.5],[-5.5,-6.5]]});skin();sync();hud();$('talk').hidden=true;
+}
+const live=()=>(G.sw==='ready'||G.charge)&&G.v12&&G.msd==='in';
+function volt(){if(live()||G.offAt==null)return VP;if(G.sc.hv==='stuck')return 186;return G.v0*Math.exp(-(G.t-G.offAt)/(G.sc.hv==='slow'?170:70))}
+function cut(){if(live())G.offAt=null;else if(G.offAt==null){G.offAt=G.t;G.v0=VP}}
+const has=k=>G.log.some(l=>l.k===k);
+/* a mistake: counted once; the reason is shown at once only in practice mode */
+function pen(k,pts,why){if(has(k))return '';G.log.push({k,pts,why});G.score=Math.max(0,G.score-pts);return prac()?' <b>(−'+pts+' คะแนน)</b> '+why:''}
+const good=t=>{if(!G.good.includes(t))G.good.push(t)};
+const badType=()=>G.ppe.type==='work'||G.ppe.type==='cloth';
+const gloveSafe=()=>G.ppe.on&&!badType()&&G.ppe.kind!=='pinhole'&&G.ppe.kind!=='cut';
+const lockOK=()=>G.msd==='box'&&G.box.locked&&G.box.tag&&!G.box.keyOut;
+/* results of an action: fb closes the station and speaks, stay keeps the station open */
+const fb=(ok,head,why,always)=>({ok,html:'<b>'+head+'</b>'+(why&&(always||prac()||!ok)?' '+why:'')});
+const act=(head,x,why)=>({ok:!x,html:'<b>'+head+'</b>'+(x||(why&&prac()?' '+why:''))});
+const stay=(ok,head,why)=>({ok,stay:1,html:'<b>'+head+'</b>'+(why?' '+why:'')});
+
+const GN={c0:'ถุงมือฉนวน Class 0',c00:'ถุงมือฉนวน Class 00',work:'ถุงมือช่างเคลือบยาง',cloth:'ถุงมือผ้า'};
+const MN={cat3:'มัลติมิเตอร์ CAT III 1000 V',cheap:'มิเตอร์ราคาถูก ไม่ระบุ CAT',pen:'ปากกาวัดไฟแบบไม่สัมผัส'};
+const found=()=>{const p=G.ppe;return (p.chk.label&&(p.kind==='expired'||badType()))||(p.chk.eye&&p.kind==='cut')||(p.chk.air&&(p.kind==='pinhole'||p.kind==='cut'))};
+const FIND={
+ label:p=>badType()?'ไม่มีป้ายบอก Class และแรงดันใช้งาน ไม่ใช่ถุงมือฉนวนไฟฟ้า':(p.type==='c0'?'ป้าย Class 0 ใช้งานได้ถึง 1,500 V ไฟตรง':'ป้าย Class 00 ใช้งานได้ถึง 750 V ไฟตรง')+' · ทดสอบไฟฟ้าล่าสุดเมื่อ '+(p.kind==='expired'?'8 เดือนก่อน เกินรอบ 6 เดือนแล้ว':'2 เดือนก่อน ยังอยู่ในรอบ 6 เดือน'),
+ eye:p=>p.kind==='cut'?'พบรอยบาดที่ร่องนิ้วชี้':badType()?'เนื้อบาง ไม่มีชั้นฉนวน':'ไม่พบรอยฉีก รอยบาด หรือยางบวม ทั้งด้านนอกและด้านใน',
+ air:p=>p.kind==='pinhole'?'ได้ยินเสียงลมรั่วที่ปลายนิ้วกลาง ถุงมือค่อย ๆ แฟบ':p.kind==='cut'?'ลมรั่วออกตรงรอยบาด':badType()?'กักลมไม่ได้':'ถุงมือพองค้าง ไม่มีลมรั่ว'};
+
+/* ================= actions ================= */
+const A={
+ 'cones.place'(){G.cones=true;good('กั้นพื้นที่และติดป้ายก่อนเริ่มงาน');return fb(1,'กั้นพื้นที่และติดป้ายแล้ว','กันคนที่ไม่เกี่ยวข้องออกจากพื้นที่ตั้งแต่ต้น และบอกทุกคนว่ากำลังมีงานไฟฟ้าแรงสูง')},
+ 'cones.collect'(){const x=G.msd!=='in'||!G.v12?pen('cones-early',3,'ควรเก็บกรวยและป้ายเมื่องานไฟฟ้าเสร็จและตรวจครบแล้ว'):'';G.cones=false;return act('เก็บกรวยและป้ายกลับเข้าที่แล้ว',x)},
+ 'mate.tell'(){G.told=true;good('แจ้งผู้เกี่ยวข้องก่อนตัดไฟ');return fb(1,'เพื่อนช่าง: รับทราบครับ ผมจะไม่เข้าพื้นที่และไม่แตะสวิตช์รถ','การแจ้งผู้เกี่ยวข้องเป็นขั้นแรกของการล็อกและติดป้าย')},
+ 'mate.clear'(){G.p2.clear=true;G.p2.mateLock=false;MATE.goal=[-9.2,-3.6];good('แจ้งทุกคนให้พ้นพื้นที่ และให้เจ้าของปลดแม่กุญแจเอง');return fb(1,'เพื่อนช่าง: ออกจากรถแล้วครับ แม่กุญแจของผม ผมปลดเอง','ผู้ที่คล้องแม่กุญแจเท่านั้นเป็นผู้ปลด เพราะคนอื่นไม่อาจรู้แน่ว่าเจ้าของพ้นจากจุดทำงานแล้ว')},
+ 'door.dtc'(){if(G.sw!=='ready')return act('อ่านรหัสปัญหาไม่ได้ ระบบปิดอยู่',pen('dtc-late',3,'ต้องอ่านและบันทึกรหัสปัญหาขณะระบบยังมีไฟ ก่อนปิดสวิตช์'));G.dtc=true;good('อ่านและบันทึกรหัสปัญหาก่อนตัดไฟ');
+  return G.sc.hv==='stuck'?fb(1,'พบรหัสปัญหาเกี่ยวกับรีเลย์แรงสูง บันทึกไว้แล้ว','รหัสแบบนี้เตือนว่าการตัดไฟอาจไม่ปกติ ต้องระวังเป็นพิเศษตอนวัดยืนยัน',1):fb(1,'บันทึกแล้ว ไม่พบรหัสด้านฉนวนหรือรีเลย์แรงสูง','รหัสด้านฉนวนหรือรีเลย์เตือนล่วงหน้าว่าการตัดไฟอาจไม่ปกติ จึงต้องอ่านขณะระบบยังมีไฟ')},
+ 'door.off'(){G.sw='off';G.swAt=G.t;G.key='pocket';good('ปิดสวิตช์และนำกุญแจออกจากรถ');return fb(1,'ปิดสวิตช์แล้ว กุญแจรถอยู่กับตัว','รีเลย์แรงสูงเปิดวงจร ตัดแบตเตอรี่ออกจากอินเวอร์เตอร์ และกุญแจที่อยู่ห่างรถกันไม่ให้ระบบกลับมา READY')},
+ 'door.offkey'(){G.sw='off';G.swAt=G.t;G.key='car';return act('ปิดสวิตช์แล้ว วางกุญแจไว้ที่คอนโซล',pen('key-car',8,'กุญแจที่อยู่ในรถทำให้ใครก็เปิดระบบได้ ต้องนำออกมาและเก็บในกล่องล็อก'))},
+ 'door.key'(){G.key='pocket';return fb(1,'หยิบกุญแจรถออกมาแล้ว')},
+ 'door.ready'(){if(G.key!=='pocket'&&G.key!=='car')return fb(0,'ยังไม่มีกุญแจรถ','กุญแจอยู่ในกล่องล็อก',1);
+  if(G.msd!=='in'||!G.v12)return fb(0,'ระบบไม่ขึ้น READY','ยังต่อกลับไม่ครบ: '+[G.msd!=='in'?'ปลั๊กบริการ':'',!G.v12?'ขั้วลบ 12 V':''].filter(Boolean).join(' และ '),1);
+  if(!G.p2.clear)return fatal('ready-mate');if(!G.p2.tools)pen('tools',8,'ไม่ได้ตรวจขั้วต่อและเก็บเครื่องมือออกจากห้องเครื่องก่อนจ่ายไฟกลับ เครื่องมือที่ลืมไว้อาจลัดวงจรขั้วแรงสูง');
+  if(G.cones)pen('cones-left',2,'ลืมเก็บกรวยและป้ายก่อนส่งมอบรถ');G.sw='ready';good('จ่ายไฟกลับตามลำดับ และตรวจว่าขึ้น READY ไม่มีไฟเตือน');return finish('done')},
+ 'charger.unplug'(){G.charge=false;good('หยุดชาร์จและถอดสายชาร์จ');return fb(1,'หยุดชาร์จและเก็บสายแล้ว','ขณะชาร์จ รีเลย์แรงสูงยังต่อวงจรอยู่แม้ปิดสวิตช์รถ ต้องถอดสายชาร์จทุกครั้ง')},
+ 'charger.leave'(){return act('ปล่อยให้ชาร์จต่อไป',pen('charge-leave',5,'ขณะชาร์จ ระบบแรงสูงยังมีไฟและรีเลย์ยังต่อวงจร ต้องหยุดชาร์จและถอดสายก่อนงานแรงสูงทุกครั้ง'))},
+ 'hood.v12'(){const x=G.sw==='ready'?pen('12v-live',10,'ปลดขั้ว 12 V ขณะระบบยังทำงาน รีเลย์แรงสูงจะตัดขณะมีกระแส และกล่องควบคุมอาจเสียหาย ต้องปิดสวิตช์ก่อน'):'';G.v12=false;if(!x)good('ปลดขั้วลบ 12 V หลังปิดสวิตช์');
+  return act('ปลดขั้วลบแบตเตอรี่ 12 V แล้ว',x,'ตัดไฟเลี้ยงชุดควบคุม รีเลย์แรงสูงปิดกลับไม่ได้แม้มีคนกดสวิตช์')},
+ 'hood.v12on'(){const x=G.msd!=='in'?pen('12v-first',3,'ควรใส่ปลั๊กบริการก่อน แล้วต่อขั้วลบ 12 V เป็นขั้นท้าย'):'';G.v12=true;return act('ต่อขั้วลบแบตเตอรี่ 12 V แล้ว',x)},
+ 'hood.tools'(){G.p2.tools=true;good('ตรวจงานและเก็บเครื่องมือก่อนจ่ายไฟกลับ');return fb(1,'ตรวจขั้วต่อและเก็บเครื่องมือครบแล้ว','เครื่องมือที่ลืมไว้ในห้องเครื่องอาจลัดวงจรขั้วแรงสูงเมื่อจ่ายไฟกลับ')},
+ 'hood.measure'(){if(!G.meter)return fb(0,'ยังไม่มีเครื่องมือวัด','ไปหยิบที่โต๊ะเครื่องมือวัดก่อน',1);const V=volt();
+  if(V>LIM){if(!gloveSafe())return fatal('meas-glove');if(G.meter==='cheap')return fatal('meas-meter')}
+  let x='';if(!G.ref1)x+=pen('noref1',8,'ต้องทดสอบมิเตอร์กับแหล่งที่รู้ค่าก่อนวัด ถ้ามิเตอร์เสียจะอ่านได้ 0 V แล้วเข้าใจผิดว่าปลอดไฟ');if(!G.ppe.on)x+=pen('meas-noglove',5,'ตอนวัดยังไม่รู้ว่าปลอดไฟหรือไม่ ต้องสวมถุงมือฉนวนทุกครั้ง');
+  const dead=G.mBad||G.meter==='pen',f=v=>dead?0:v;G.meas={pp:f(V),pc:f(V*.52),nc:f(V*.48),t:G.t,dead};G.ref2=false;SFX.beep();
+  const hi=G.meas.pp>LIM;return {ok:!hi&&!x,stay:1,html:G.meter==='pen'?'<b>ปากกาเงียบทุกจุด</b>':'<b>วัดครบ 3 จุดแล้ว สูงสุด '+G.meas.pp.toFixed(1)+' V</b> '+(hi?'สูงกว่าเกณฑ์ 30 V ยังมีแรงดันอันตราย อย่าแตะขั้ว':prac()?'ต่ำกว่าเกณฑ์ 30 V ทุกจุด ทดสอบมิเตอร์ซ้ำอีกครั้งก่อนตัดสินใจ':'')+x}},
+ 'hood.work'(){return startWork()},
+ 'msd.pull'(){return pull(0)},'msd.bare'(){return pull(1)},
+ 'msd.keep'(){G.kept=true;return fb(1,'ถือปลั๊กบริการไว้กับตัว','นำไปเก็บในกล่องล็อกทันที',1)},
+ 'msd.seat'(){G.kept=true;G.msd='seat';return act('วางปลั๊กบริการไว้บนเบาะหลัง',pen('msd-seat',8,'ปลั๊กบริการที่วางไว้ในที่เปิด ใครก็หยิบไปเสียบกลับได้ ต้องเก็บในกล่องล็อกที่มีแม่กุญแจของผู้ปฏิบัติงาน'))},
+ 'msd.take'(){G.msd='hand';return fb(1,'หยิบปลั๊กบริการจากเบาะมาไว้กับตัว')},
+ 'msd.insert'(){if(G.msd==='seat')G.msd='hand';if(G.msd!=='hand')return fb(0,'ยังไม่มีปลั๊กบริการอยู่กับตัว',G.msd==='box'?'ปลั๊กบริการยังอยู่ในกล่องล็อก':'',1);if(!gloveSafe())return fatal('msd2-glove');
+  const x=!G.p2.clear?pen('msd2-mate',10,'ยังไม่ได้แจ้งและตรวจว่าทุกคนออกจากพื้นที่ ก่อนต่อวงจรแบตเตอรี่กลับ'):'';G.msd='in';return act('ใส่ปลั๊กบริการและกดล็อกจนสุดแล้ว',x,'ปลั๊กที่เสียบไม่สุด ระบบจะตรวจพบและไม่ยอมต่อไฟแรงสูง')},
+ 'lock.full'(){const e=noPlug();if(e)return e;boxIn();G.box={locked:true,tag:true,keyOut:false};good('ล็อกและติดป้ายด้วยแม่กุญแจส่วนตัว เก็บลูกกุญแจไว้กับตัว');SFX.lock();
+  return fb(1,'ล็อกกล่อง ติดป้ายชื่อแล้ว ลูกกุญแจอยู่กับตัว','ลูกกุญแจอยู่กับผู้ปฏิบัติงานคนเดียว คนอื่นเสียบปลั๊กบริการกลับไม่ได้ เช่น ตอนเปลี่ยนกะ')},
+ 'lock.keyout'(){const e=noPlug();if(e)return e;boxIn();G.box={locked:true,tag:true,keyOut:true};SFX.lock();return act('ล็อกกล่องแล้ว แขวนลูกกุญแจไว้ข้างกล่อง',pen('lock-keyout',10,'ลูกกุญแจที่ใครก็หยิบได้ทำให้การล็อกไม่มีความหมาย ต้องเก็บไว้กับตัวผู้ปฏิบัติงาน'))},
+ 'lock.tagonly'(){const e=noPlug();if(e)return e;boxIn();G.box={locked:false,tag:true,keyOut:false};return act('ใส่ของในกล่องและติดป้ายแล้ว ไม่ได้คล้องแม่กุญแจ',pen('tag-only',10,'ป้ายอย่างเดียวกันคนเปิดกล่องไม่ได้ ต้องคล้องแม่กุญแจส่วนตัวทุกครั้ง แม้งานสั้น'))},
+ 'lock.fix'(){G.box={locked:true,tag:true,keyOut:false};SFX.lock();return fb(1,'คล้องแม่กุญแจ ติดป้าย และเก็บลูกกุญแจไว้กับตัวแล้ว')},
+ 'lock.open'(){if(G.p2.mateLock)return fb(0,'กล่องยังเปิดไม่ได้','มีแม่กุญแจของเพื่อนช่างคล้องอยู่ ต้องให้เจ้าของมาปลดเอง',1);G.box={locked:false,tag:false,keyOut:false};if(G.msd==='box')G.msd='hand';if(G.key==='box')G.key='pocket';SFX.lock();
+  return fb(1,'ปลดแม่กุญแจและป้ายของตัวเองแล้ว','ได้ปลั๊กบริการและกุญแจรถคืน',1)},
+ 'lock.cutmate'(){G.p2.mateLock=false;SFX.lock();return act('ปลดแม่กุญแจของเพื่อนด้วยกุญแจสำรองแล้ว',pen('cut-mate',15,'ห้ามปลดแม่กุญแจของคนอื่น เจ้าของอาจยังทำงานอยู่ที่รถ ต้องตามตัวมาปลดเอง'))},
+ 'rest.w1'(){return wait(60)},'rest.w5'(){return wait(300)},
+ 'desk.card'(){closeDlg();showCard();return null},
+ 'desk.hint'(){const h=nextHint();return fb(1,'ผู้สอน: ขั้นต่อไป',h[1]+' ที่จุด “'+ST[h[0]].n+'”',1)},
+ 'desk.stop'(){const m=G.meas;
+  if(!m||m.dead||m.pp<=LIM)return act('ผู้สอน: ยังไม่มีผลวัดที่ชี้ว่าอันตราย กลับไปทำตามขั้นตอนก่อน',pen('stop-nodata',5,'การหยุดงานต้องมีข้อมูลจากการวัดด้วยมิเตอร์ที่ทดสอบแล้ว'));
+  if(live())return act('ผู้สอน: ยังตัดไฟไม่ครบ '+(G.charge?'สายชาร์จยังเสียบอยู่':'สวิตช์รถยังเปิดอยู่'),pen('stop-own',5,'แรงดันที่วัดได้มาจากขั้นตอนตัดไฟที่ยังทำไม่ครบ ไม่ใช่ความผิดปกติของรถ'));
+  if(G.t-G.offAt<WAIT)return act('ผู้สอน: ยังรอไม่ครบเวลา รอให้ครบแล้ววัดซ้ำก่อน',pen('stop-early',3,'แรงดันอาจยังลดลงได้อีก ต้องรอให้ครบเวลาตามคู่มือและฉลาก แล้ววัดซ้ำ'));
+  if(volt()<=LIM)return act('ผู้สอน: ลองวัดซ้ำอีกครั้ง ตอนนี้ครบเวลาแล้ว',pen('stop-stale',3,'ผลวัดเก่าตั้งแต่ก่อนครบเวลา ต้องวัดซ้ำหลังรอครบ'));
+  good('หยุดงานและแจ้งผู้สอนเมื่อแรงดันไม่ลดลง');return finish('stop')},
+ 'ppe.pick'(t){const p=G.ppe,b=t==='work'||t==='cloth';if(b){const x=pen('glove-type',8,'ไม่ใช่ถุงมือฉนวนไฟฟ้า ไม่มีป้ายบอก Class และแรงดันใช้งาน ห้ามใช้กับงานไฟฟ้าแรงสูง');if(prac())return stay(0,'ห้ามใช้ '+GN[t],x)}
+  p.type=t;p.kind=b||p.used?'ok':G.sc.glove;if(!b)p.used=true;p.chk={};return stay(1,'หยิบ'+GN[t]+'มาแล้ว','ตรวจก่อนสวมทุกครั้ง')},
+ 'ppe.chk'(c){const p=G.ppe;p.chk[c]=1;const bad=(c==='label'&&(p.kind==='expired'||badType()))||(c==='eye'&&p.kind==='cut')||(c==='air'&&(p.kind==='pinhole'||p.kind==='cut'));return stay(!bad,{label:'อ่านป้ายและวันทดสอบ',eye:'ตรวจด้วยตา',air:'ทดสอบลม'}[c]+':',FIND[c](p))},
+ 'ppe.wear'(){const p=G.ppe,need=['label','eye','air'].filter(c=>!p.chk[c]);
+  if(found())return stay(0,'ถุงมือคู่นี้ไม่ผ่าน ห้ามสวม',pen('glove-wearbad',8,'ตรวจพบข้อบกพร่องแล้ว ต้องติดป้ายห้ามใช้และเบิกคู่ใหม่'));
+  if(need.length){const x=pen('glove-skip',8,'ต้องอ่านป้าย ดูวันทดสอบ ตรวจด้วยตา และทดสอบลมให้ครบทุกครั้งก่อนสวม');if(prac())return stay(0,'ยังตรวจไม่ครบ',x)}else good('ตรวจถุงมือฉนวนครบทุกข้อก่อนสวม');
+  p.on=true;skin();return stay(1,'สวมถุงมือฉนวน และถุงมือหนังทับแล้ว',prac()?'ถุงมือหนังกันถุงมือยางจากของมีคมและเศษโลหะ':'')},
+ 'ppe.toss'(){const p=G.ppe;if(!found())return stay(0,'ยังไม่พบข้อบกพร่อง',pen('glove-toss',4,'ต้องตรวจให้พบข้อบกพร่องก่อนจึงคัดออก และบันทึกว่าเสียเพราะอะไร'));good('คัดถุงมือที่ไม่ผ่านออก และติดป้ายห้ามใช้');
+  if(badType()){p.type=null;p.kind=null;p.chk={};return stay(1,'คืนเข้าตู้แล้ว','เลือกถุงมือฉนวนที่มีป้ายบอก Class')}p.kind='ok';p.chk={};return stay(1,'ติดป้ายห้ามใช้และแยกเก็บแล้ว','เบิกคู่ใหม่มา ต้องตรวจคู่ใหม่ตั้งแต่ต้น')},
+ 'ppe.other'(){G.ppe.other=true;skin();good('สวมกระบังหน้า แว่น รองเท้าพื้นฉนวน และถอดโลหะออกจากตัว');return stay(1,'สวมกระบังหน้ากันอาร์ก แว่น รองเท้าพื้นฉนวน และถอดแหวนกับนาฬิกาแล้ว',prac()?'โลหะบนตัวเป็นทางเดินของกระแส กระบังหน้ากันประกายไฟตอนถอดปลั๊กบริการและตอนวัด':'')},
+ 'bench.pick'(t){if(t!=='cat3'){const x=pen('meter-'+t,8,t==='cheap'?'ไม่ระบุพิกัด CAT จึงไม่รู้ว่าทนแรงดันกระชากได้แค่ไหน ฉนวนภายในอาจทะลุและเกิดอาร์กในมือ':'ปากกาวัดไฟตรวจได้เฉพาะไฟสลับ ใช้กับไฟตรงของแบตเตอรี่ไม่ได้');if(prac())return stay(0,'ห้ามใช้ '+MN[t],x)}
+  G.meter=t;G.mBad=t==='cat3'&&G.sc.meter&&!G.swapped;G.ref1=G.ref2=false;G.meas=null;G.lcd=['— V','ยังไม่ได้วัด'];return stay(1,'หยิบ'+MN[t]+' พร้อมสายวัดมาแล้ว')},
+ 'bench.prove'(){SFX.beep();if(G.meter==='pen'){G.lcd=['เงียบ','ปากกาไม่ตอบสนองกับแหล่ง 12 V ไฟตรง'];return stay(0,'เครื่องมือนี้ไม่ตอบสนองกับแหล่งที่รู้ว่ามีไฟ',prac()?'จึงเชื่อไม่ได้ เปลี่ยนเครื่องมือวัด':'')}
+  if(G.mBad){G.lcd=['0.0 V','แหล่งที่รู้ค่า 12 V'];return stay(0,'มิเตอร์อ่านได้ 0.0 V ทั้งที่แหล่งทดสอบมีไฟ',prac()?'มิเตอร์หรือสายวัดเสีย ถ้านำไปวัดจะเห็น 0 V ทั้งที่ยังมีไฟ เปลี่ยนเครื่องมือวัด':'')}
+  G.lcd=['12.6 V','แหล่งที่รู้ค่า 12 V'];if(G.meas){G.ref2=true;good('ทดสอบมิเตอร์ซ้ำหลังวัด')}else{G.ref1=true;good('ทดสอบมิเตอร์กับแหล่งที่รู้ค่าก่อนวัด')}return stay(1,'มิเตอร์อ่านได้ 12.6 V ตามจริง',G.meas?'ผลวัดที่ห้องเครื่องเชื่อถือได้':prac()?'ถ้ามิเตอร์หรือสายวัดเสีย จะเห็น 0 V ทั้งที่ยังมีไฟ':'')},
+ 'bench.swap'(){if(G.mBad)good('พบเครื่องมือวัดเสียจากการทดสอบ และเปลี่ยนตัวใหม่');G.meter=null;G.swapped=true;G.mBad=false;G.ref1=G.ref2=false;G.meas=null;G.lcd=null;return stay(1,'คืนเครื่องมือเดิมแล้ว','เลือกเครื่องมือวัดใหม่')}
+};
+function noPlug(){return G.msd==='hand'?null:fb(0,'ยังไม่มีปลั๊กบริการอยู่กับตัว',G.msd==='in'?'ถอดปลั๊กบริการก่อน แล้วนำมาเก็บในกล่อง':G.msd==='seat'?'ปลั๊กบริการยังวางอยู่ที่รถ':'',1)}
+function boxIn(){G.msd='box';if(G.key==='pocket')G.key='box'}
+function wait(s){G.t+=s;return fb(1,'รอไป '+(s/60)+' นาที',G.swAt==null?'สวิตช์รถยังเปิดอยู่ เวลาคายประจุยังไม่เริ่มนับ':'ผ่านไป '+fmt(G.t-G.swAt)+' นาทีหลังปิดสวิตช์ การรออย่างเดียวยังไม่พอ ต้องวัดยืนยัน',1)}
+function pull(bare){const p=G.ppe;
+ if(bare||!p.on)return fatal('msd-glove');if(badType())return fatal('msd-type');if(p.kind==='pinhole'||p.kind==='cut')return fatal('msd-bad');if(G.sw==='ready'||G.charge)return fatal('msd-live');
+ let x='';if(!G.cones)x+=pen('nocone',5,'ไม่ได้กั้นพื้นที่และติดป้ายก่อนเริ่มงานแรงสูง');if(!p.other)x+=pen('noface',5,'ไม่ได้สวมกระบังหน้ากันอาร์กและอุปกรณ์ป้องกันอื่น ตอนถอดปลั๊กบริการอาจมีประกายไฟ');if(G.v12)x+=pen('msd-order',3,'ควรปลดขั้วลบ 12 V ก่อนถอดปลั๊กบริการ เพื่อให้รีเลย์แรงสูงปิดกลับไม่ได้');
+ G.msd='hand';G.kept=false;if(!x)good('ถอดปลั๊กบริการอย่างปลอดภัย');return {ok:!x,stay:1,html:'<b>ถอดปลั๊กบริการออกมาแล้ว</b>'+(x||(prac()?' แพ็กแบตเตอรี่ถูกแยกเป็นสองส่วน วงจรแรงสูงขาด':''))+' จะเก็บไว้ที่ไหน'}}
+
+function startWork(){const V=volt();
+ if(V>LIM)return fatal('work-live');
+ if(G.sc.mate&&(G.msd==='in'||G.msd==='seat'||(G.msd==='box'&&(!G.box.locked||G.box.keyOut))))return fatal('mate');
+ if(!G.meas)pen('nomeas',15,'เริ่มงานโดยไม่ได้วัดยืนยัน ครั้งนี้ปลอดไฟจริงจึงไม่เกิดเหตุ แต่การเดาจากเวลาที่รอเป็นสาเหตุของอุบัติเหตุ ต้องยืนยันด้วยการวัดเท่านั้น');
+ else{if(G.meas.dead)pen('deadmeter',10,'เครื่องมือวัดที่ใช้เชื่อไม่ได้ ครั้งนี้ปลอดไฟจริงจึงไม่เกิดเหตุ');else if(G.meas.pp>LIM)pen('stale',8,'ผลวัดครั้งล่าสุดยังสูงกว่าเกณฑ์ ต้องวัดซ้ำจนต่ำกว่า 30 V ทุกจุดก่อนเริ่มงาน');else good('ยืนยันปลอดไฟด้วยการวัดก่อนแตะขั้วแรงสูง');
+  if(!G.ref2)pen('noref2',5,'หลังวัดต้องทดสอบมิเตอร์กับแหล่งที่รู้ค่าซ้ำ เพื่อยืนยันว่ามิเตอร์ไม่ได้เสียระหว่างวัด')}
+ if(G.t-G.offAt<WAIT)pen('early',5,'ยังไม่ครบ 10 นาทีตามฉลากบนอินเวอร์เตอร์ เมื่อคู่มือกับฉลากไม่ตรงกันให้ใช้ค่าที่นานกว่า');
+ if(!lockOK()&&!has('lock-keyout')&&!has('tag-only')&&!has('msd-seat'))pen('nolock',12,'ไม่ได้ล็อกและติดป้าย คนอื่นจ่ายไฟกลับได้ระหว่างที่คุณทำงาน');
+ if(G.msd==='in')pen('nomsd',12,'ไม่ได้ถอดปลั๊กบริการ แบตเตอรี่ยังต่อครบวงจร พร้อมจ่ายไฟทันทีที่รีเลย์ปิด');
+ if(G.v12)pen('no12v',6,'ไม่ได้ปลดขั้วลบ 12 V ชุดควบคุมยังสั่งปิดรีเลย์แรงสูงได้');
+ if(!G.cones)pen('nocone',5,'ไม่ได้กั้นพื้นที่และติดป้ายก่อนเริ่มงานแรงสูง');if(!G.told)pen('notell',3,'ไม่ได้แจ้งผู้เกี่ยวข้องก่อนตัดไฟ ซึ่งเป็นขั้นแรกของการล็อกและติดป้าย');
+ if(!G.dtc)pen('nodtc',3,'ไม่ได้อ่านและบันทึกรหัสปัญหาก่อนปิดสวิตช์');if(!G.ppe.other)pen('noface',5,'ไม่ได้สวมกระบังหน้ากันอาร์กและอุปกรณ์ป้องกันอื่น');
+ if(G.ppe.on&&G.ppe.kind==='expired')pen('glove-exp',6,'ถุงมือที่สวมเลยรอบทดสอบไฟฟ้า 6 เดือนแล้ว ต้องอ่านวันทดสอบก่อนสวม');
+ if(G.sc.mate&&lockOK())good('ป้ายและแม่กุญแจของคุณกันคนอื่นจ่ายไฟกลับได้จริง');closeDlg();hud();SFX.win();
+ $('rBody').innerHTML='<p class="who">ช่วงที่ 1 จาก 2</p><h2>ตัดไฟและยืนยันแล้ว เริ่มงานซ่อมได้</h2><p>คุณเปลี่ยนสายแรงสูงเสร็จเรียบร้อย'+(G.sc.mate?lockOK()?' ระหว่างงานมีคนจะมาเลื่อนรถ แต่เห็นป้ายและแม่กุญแจของคุณ จึงไม่แตะต้อง':' ระหว่างงานมีคนพยายามเปิดระบบรถ แต่ปลั๊กบริการอยู่กับตัวคุณ จึงไม่มีไฟ ครั้งนี้รอดเพราะโชค':'')+' จากนั้น <b>เพื่อนช่างเข้ามาช่วย</b>ตรวจงานที่ท้ายรถ และคล้องแม่กุญแจของเขาเพิ่มที่กล่องล็อก</p>'
+  +'<div class="card"><p><b>ช่วงที่ 2: คืนสภาพและจ่ายไฟกลับ</b></p><p>ตรวจงาน ให้ทุกคนพ้นพื้นที่ ปลดล็อกโดยเจ้าของแม่กุญแจ ต่อวงจรกลับ แล้วเปิดสวิตช์ตรวจ READY</p></div>'+(prac()?'<p class="note">คะแนนตอนนี้ '+G.score+' · ดูเหตุผลของทุกข้อได้ตอนจบ</p>':'')+'<button class="bb go" id="p2go">ไปช่วงที่ 2</button>';
+ $('ovR').className='ov';$('ovR').hidden=false;$('p2go').onclick=()=>{$('ovR').hidden=true;G.phase=2;G.t+=1500;G.p2={tools:false,clear:false,mateLock:true};Object.assign(MATE,{x:-3.0,z:-1.9,ry:.6,goal:null});sync();hud();$('gl').focus()};
+ return null}
+
+const FAT={
+ 'msd-glove':['ถอดปลั๊กบริการโดยไม่สวมถุงมือฉนวน','ที่ขั้วของปลั๊กบริการมีแรงดันของแบตเตอรี่อยู่ตลอดเวลา แม้ปิดสวิตช์แล้ว มือเปล่ากันไฟฟ้าแรงสูงไม่ได้','สวมถุงมือฉนวนที่ตรวจแล้วทุกครั้งก่อนจับปลั๊กบริการ'],
+ 'msd-type':['ถอดปลั๊กบริการด้วยถุงมือที่ไม่ใช่ถุงมือฉนวน','ถุงมือช่างและถุงมือผ้าไม่มีชั้นฉนวนไฟฟ้า กระแสไหลผ่านเข้ามือได้','ใช้ถุงมือฉนวนที่มีป้ายบอก Class และแรงดันใช้งานสูงกว่าแรงดันของรถ'],
+ 'msd-bad':['ถุงมือฉนวนรั่ว แต่ไม่ได้ตรวจก่อนสวม',()=>'ถุงมือคู่นี้มี'+(G.ppe.kind==='cut'?'รอยบาดที่ร่องนิ้ว':'รูรั่วที่ปลายนิ้ว')+' กระแสไหลผ่านรอยรั่วเข้ามือได้','ตรวจด้วยตาและทดสอบลมทุกครั้งก่อนสวม พบรอยรั่วต้องติดป้ายห้ามใช้และเบิกคู่ใหม่'],
+ 'msd-live':['ถอดปลั๊กบริการขณะวงจรยังมีกระแส',()=>(G.sw==='ready'?'ระบบยังอยู่ในสถานะ READY':'รถยังชาร์จอยู่')+' การดึงปลั๊กขณะมีกระแสทำให้เกิดอาร์กที่หน้าสัมผัส','ปิดสวิตช์ ถอดสายชาร์จ และปลดขั้วลบ 12 V ก่อนถอดปลั๊กบริการ'],
+ 'work-live':[()=>'ถอดขั้วต่อแรงสูงขณะยังมีแรงดัน '+Math.round(volt())+' V',()=>(G.sw==='ready'?'สวิตช์รถยังอยู่ที่ READY ':G.charge?'สายชาร์จยังเสียบและจ่ายไฟอยู่ ':G.sc.hv==='stuck'?'รถคันนี้มีแรงดันค้าง ไม่ลดลงแม้รอครบเวลา เช่น รีเลย์แรงสูงติดค้าง กรณีนี้ต้องหยุดงานและแจ้งผู้สอน ':'ตัวเก็บประจุยังคายประจุไม่หมด ผ่านไปเพียง '+fmt(G.t-G.offAt)+' นาทีหลังวงจรแรงสูงถูกตัดจริง ')+(!G.meas?'และไม่ได้วัดยืนยันก่อนแตะขั้ว':G.meas.dead?'และเครื่องมือวัดที่ใช้อ่านได้ 0 V ทั้งที่ยังมีไฟ เพราะไม่ได้ทดสอบกับแหล่งที่รู้ค่า':G.meas.pp>LIM?'ทั้งที่ผลวัดล่าสุดยังสูงกว่าเกณฑ์':'และผลวัดเก่าไม่ตรงกับสภาพตอนนี้'),'รอให้ครบเวลา แล้ววัดยืนยันด้วยมิเตอร์ที่ทดสอบแล้วว่าทุกจุดต่ำกว่า 30 V ก่อนแตะขั้วทุกครั้ง'],
+ 'meas-glove':['วัดขั้วแรงสูงที่ยังมีไฟ โดยไม่มีถุงมือฉนวนที่ใช้ได้',()=>'ที่ขั้วยังมีแรงดัน '+Math.round(volt())+' V ตอนวัดยังไม่รู้ว่าปลอดไฟหรือไม่ จึงต้องป้องกันเหมือนมีไฟเต็ม','สวมถุงมือฉนวนที่ตรวจแล้วทุกครั้งที่วัดขั้วแรงสูง'],
+ 'meas-meter':['ใช้มิเตอร์ที่ไม่ระบุพิกัด CAT วัดไฟแรงสูง','ฉนวนภายในมิเตอร์ทนแรงดันไม่ได้ เกิดการลัดวงจรและอาร์กในมือ','ใช้มัลติมิเตอร์ CAT III 1000 V ขึ้นไป และสายวัดสภาพดี'],
+ 'mate':['มีคนจ่ายไฟกลับขณะคุณกำลังทำงาน',()=>(G.msd==='in'?'ปลั๊กบริการยังเสียบอยู่ที่รถ':G.msd==='seat'?'ปลั๊กบริการวางอยู่บนเบาะ':G.box.keyOut?'ลูกกุญแจแขวนอยู่ข้างกล่อง':'กล่องไม่ได้คล้องแม่กุญแจ')+' เพื่อนช่างเข้าใจว่างานเสร็จแล้ว จึงต่อวงจรและเปิดระบบ','เก็บปลั๊กบริการและกุญแจรถในกล่อง คล้องแม่กุญแจส่วนตัว ติดป้ายชื่อ และเก็บลูกกุญแจไว้กับตัว'],
+ 'msd2-glove':['ใส่ปลั๊กบริการกลับโดยไม่มีถุงมือฉนวนที่ใช้ได้','ที่ขั้วของช่องปลั๊กบริการมีแรงดันของแบตเตอรี่อยู่ตลอดเวลา','สวมถุงมือฉนวนทั้งตอนถอดและตอนใส่ปลั๊กบริการ'],
+ 'ready-mate':['จ่ายไฟกลับขณะเพื่อนช่างยังทำงานอยู่ที่รถ','ไม่ได้แจ้งและตรวจว่าทุกคนออกจากพื้นที่แล้ว','แจ้งทุกคน ตรวจว่าพ้นจุดทำงาน และให้แต่ละคนปลดแม่กุญแจของตัวเองก่อนจ่ายไฟกลับ']};
+function fatal(k){const f=FAT[k].map(x=>typeof x==='function'?x():x);G.over=true;G.fatal=k;if(k==='mate')Object.assign(MATE,{x:.9,z:2.6,ry:Math.PI,goal:null});if(k==='ready-mate')Object.assign(MATE,{x:-3,z:-1.9});closeDlg();SFX.zap();buzz([180,80,260]);$('flash').hidden=false;
+ setTimeout(()=>{$('flash').hidden=true;result({fatal:f})},RM?300:1150);return null}
+function finish(kind){G.over=true;closeDlg();SFX.win();result({kind});return null}
+
+/* ================= station menus ================= */
+const MENU={
+ cones(){return G.phase===1?{t:'กรวย เสา และป้ายเตือน',items:G.cones?[]:[['cones.place','กั้นพื้นที่รอบรถ วางกรวย และติดป้ายห้ามเข้า']],none:'กั้นพื้นที่แล้ว'}
+  :{t:'กรวย เสา และป้ายเตือน',items:G.cones?[['cones.collect','เก็บกรวยและป้ายกลับเข้าที่']]:[],none:'เก็บเรียบร้อยแล้ว'}},
+ mate(){return G.phase===1?{t:'เพื่อนช่าง',d:'ทำงานอยู่ในโรงซ่อมเดียวกัน',items:G.told?[]:[['mate.tell','แจ้งว่ากำลังจะทำงานไฟฟ้าแรงสูงกับรถคันนี้','ขอให้อยู่นอกพื้นที่ และห้ามแตะสวิตช์หรือจ่ายไฟ']],none:'เพื่อนช่าง: ผมรู้แล้วครับ ไม่เข้าไปแน่นอน'}
+  :{t:'เพื่อนช่าง',d:G.p2.clear?'':'กำลังตรวจงานอยู่ที่ท้ายรถ',items:G.p2.clear?[]:[['mate.clear','แจ้งว่างานเสร็จ จะจ่ายไฟกลับ','ขอให้ออกจากพื้นที่ และปลดแม่กุญแจของตัวเอง']],none:'เพื่อนช่าง: ผมออกมาแล้ว จ่ายไฟได้เลยครับ'}},
+ door(){if(G.phase===2)return{t:'ประตูคนขับ',d:'สวิตช์รถ: '+(G.sw==='ready'?'READY':'ปิด'),items:[['door.ready','เปิดสวิตช์ ตรวจว่าขึ้น READY และไม่มีไฟเตือน']]};
+  const it=[];if(G.sw==='ready'){if(!G.dtc)it.push(['door.dtc','ต่อเครื่องวิเคราะห์ อ่านและบันทึกรหัสปัญหา']);it.push(['door.off','ปิดสวิตช์ แล้วนำกุญแจรถติดตัวออกมา'],['door.offkey','ปิดสวิตช์ แล้ววางกุญแจไว้ที่คอนโซล จะได้ไม่หาย'])}else{if(!G.dtc&&!has('dtc-late'))it.push(['door.dtc','ต่อเครื่องวิเคราะห์ อ่านและบันทึกรหัสปัญหา']);if(G.key==='car')it.push(['door.key','หยิบกุญแจรถออกมา'])}
+  return{t:'ประตูคนขับ',d:'สวิตช์รถ: '+(G.sw==='ready'?'READY':'ปิด')+' · กุญแจ: '+{car:'อยู่ในรถ',pocket:'อยู่กับตัว',box:'อยู่ในกล่องล็อก'}[G.key],items:it,mix:G.sw==='ready',none:'ปิดสวิตช์และนำกุญแจออกแล้ว'}},
+ charger(){return{t:'ช่องชาร์จ',d:G.charge?'สายชาร์จเสียบอยู่ รถกำลังชาร์จ':'ถอดสายแล้ว',items:G.charge&&G.phase===1?[['charger.unplug','กดหยุดชาร์จ ถอดหัวชาร์จ และเก็บสาย'],['charger.leave','ปล่อยให้ชาร์จต่อ งานนี้ไม่เกี่ยวกับช่องชาร์จ']]:[],mix:1,none:'ไม่มีอะไรต้องทำที่จุดนี้'}},
+ hood(){if(G.phase===2){const it=[];if(!G.p2.tools)it.push(['hood.tools','ตรวจขั้วต่อและแรงขัน เก็บเครื่องมือออกจากห้องเครื่อง']);if(!G.v12)it.push(['hood.v12on','ต่อขั้วลบแบตเตอรี่ 12 V']);return{t:'ห้องเครื่อง',d:'แบตเตอรี่ 12 V: '+(G.v12?'ต่ออยู่':'ปลดขั้วลบ'),items:it,none:'ตรวจและต่อกลับครบแล้ว'}}
+  const it=[];if(G.v12)it.push(['hood.v12','ปลดขั้วลบแบตเตอรี่ 12 V']);it.push(['hood.measure',G.meas?'วัดแรงดันที่ขั้วแรงสูงอีกครั้ง':'วัดแรงดันที่ขั้วแรงสูงของอินเวอร์เตอร์ 3 จุด','HV+ กับ HV− และแต่ละขั้วกับตัวถัง'],['hood.work','ถอดขั้วต่อสายแรงสูง เริ่มงานซ่อม']);
+  const m=G.meas,r=v=>G.meter==='pen'?'เงียบ':v.toFixed(1)+' V';
+  return{t:'ห้องเครื่อง',d:'แบตเตอรี่ 12 V: '+(G.v12?'ต่ออยู่':'ปลดขั้วลบแล้ว')+' · ฉลากบนอินเวอร์เตอร์: รอ 10 นาทีหลังตัดไฟ',items:it,
+   x:m?'<div class="lcd"><span>'+MN[G.meter]+'<br>'+(G.swAt==null?'วัดขณะสวิตช์ยังเปิด':'วัดเมื่อ '+fmt(m.t-G.swAt)+' นาทีหลังปิดสวิตช์')+'</span><b>'+r(m.pp)+'</b></div><div class="find"><p>HV+ กับ HV−: <b>'+r(m.pp)+'</b> · HV+ กับตัวถัง: <b>'+r(m.pc)+'</b> · HV− กับตัวถัง: <b>'+r(m.nc)+'</b></p></div>':''}},
+ msd(){if(G.phase===2)return{t:'ปลั๊กบริการ',d:'ช่องปลั๊กใต้เบาะหลัง: '+(G.msd==='in'?'เสียบอยู่':'ว่าง'),items:G.msd==='in'?[]:[['msd.insert','ใส่ปลั๊กบริการกลับเข้าที่ กดล็อกจนสุด']],none:'ใส่กลับแล้ว'};
+  if(G.msd==='in')return{t:'ปลั๊กบริการ',d:'อยู่ใต้เบาะหลัง ตำแหน่งจริงต่างกันตามรุ่นรถ ให้ดูคู่มือ',items:[['msd.pull','ถอดปลั๊กบริการ'],['msd.bare','ถอดปลั๊กบริการด้วยมือเปล่า จับได้ถนัดกว่า']],mix:1};
+  if(G.msd==='hand'&&!G.kept)return{t:'ปลั๊กบริการ',d:'ถอดออกมาแล้ว',items:[['msd.keep','ถือไปเก็บที่กล่องล็อก'],['msd.seat','วางไว้บนเบาะ ให้เพื่อนเห็นว่าถอดแล้ว']],mix:1};
+  return{t:'ปลั๊กบริการ',d:'ช่องปลั๊กว่าง',items:G.msd==='seat'?[['msd.take','หยิบปลั๊กบริการจากเบาะมาไว้กับตัว']]:[],none:'ถอดออกแล้ว'}},
+ lock(){const b=G.box;if(G.phase===2)return{t:'กล่องล็อก',d:(b.locked?'แม่กุญแจของคุณคล้องอยู่':'แม่กุญแจของคุณปลดแล้ว')+(G.p2.mateLock?' · แม่กุญแจของเพื่อนช่างคล้องอยู่':''),items:b.locked||G.msd==='box'||G.key==='box'?[['lock.open','ปลดแม่กุญแจและป้ายของตัวเอง นำปลั๊กบริการและกุญแจรถออก']].concat(G.p2.mateLock?[['lock.cutmate','ใช้กุญแจสำรองปลดแม่กุญแจของเพื่อนด้วย จะได้ไม่ต้องรอ']]:[]):[],mix:1,none:'ปลดล็อกแล้ว'};
+  if(G.msd==='box')return{t:'กล่องล็อก',d:b.locked&&!b.keyOut?'ล็อกและติดป้ายแล้ว ลูกกุญแจอยู่กับตัว':b.locked?'ล็อกแล้ว ลูกกุญแจแขวนอยู่ข้างกล่อง':'ติดป้ายแล้ว ไม่ได้คล้องแม่กุญแจ',items:lockOK()?[]:[['lock.fix','คล้องแม่กุญแจส่วนตัว ติดป้ายชื่อ และเก็บลูกกุญแจไว้กับตัว']],none:'เรียบร้อย'};
+  return{t:'กล่องล็อก แม่กุญแจ และป้าย',d:'ใช้เก็บสิ่งที่ทำให้รถกลับมามีไฟได้',mix:1,items:[['lock.full','ใส่ปลั๊กบริการและกุญแจรถในกล่อง คล้องแม่กุญแจส่วนตัว ติดป้ายชื่อ','เก็บลูกกุญแจไว้กับตัว'],['lock.keyout','ใส่ของในกล่อง คล้องแม่กุญแจ ติดป้าย','แขวนลูกกุญแจไว้ข้างกล่อง เผื่อเพื่อนต้องใช้'],['lock.tagonly','ใส่ของในกล่อง ติดป้ายชื่ออย่างเดียว','งานสั้น ๆ ไม่ต้องคล้องแม่กุญแจ']]}},
+ rest(){return{t:'จุดพักรอ',d:G.swAt==null?'สวิตช์รถยังเปิดอยู่ เวลาคายประจุยังไม่เริ่มนับ':'ผ่านไป '+fmt(G.t-G.swAt)+' นาทีหลังปิดสวิตช์ · คู่มือ: อย่างน้อย 5 นาที · ฉลาก: 10 นาที',items:[['rest.w1','นั่งรอ 1 นาที'],['rest.w5','นั่งรอ 5 นาที']]}},
+ desk(){const it=[['desk.card','ดูใบงานอีกครั้ง']];if(prac())it.push(['desk.hint','ขอคำใบ้ขั้นต่อไป']);if(G.phase===1)it.push(['desk.stop','แจ้งหยุดงาน','วัดแล้วยังมีแรงดันอันตราย และไม่ลดลงแม้รอครบเวลา']);return{t:'ผู้สอน',d:'ผู้ควบคุมงานของโรงซ่อม',items:it}},
+ ppe(){const p=G.ppe,o=p.other?[]:[['ppe.other','สวมกระบังหน้ากันอาร์ก แว่น รองเท้าพื้นฉนวน','และถอดแหวน นาฬิกา ออกจากตัว']];
+  if(p.on)return{t:'ตู้อุปกรณ์ป้องกัน',d:'สวม'+GN[p.type]+'อยู่',items:o,none:'สวมอุปกรณ์ป้องกันครบแล้ว',stay:1};
+  if(!p.type)return{t:'ตู้อุปกรณ์ป้องกัน',d:'เลือกถุงมือสำหรับงานกับแบตเตอรี่ 400 V ไฟตรง',mix:1,stay:1,items:[['ppe.pick:c0','ถุงมือฉนวน Class 0','ป้ายสีแดง'],['ppe.pick:c00','ถุงมือฉนวน Class 00','ป้ายสีเบจ'],['ppe.pick:work','ถุงมือช่างเคลือบยาง','กันลื่น กันน้ำมัน'],['ppe.pick:cloth','ถุงมือผ้า','ใส่สบาย จับถนัด']].concat(o)};
+  const c=p.chk;return{t:'ตรวจ'+GN[p.type],d:'ตรวจก่อนใช้ทุกครั้ง แล้วตัดสินใจ',stay:1,x:'<div class="card find">'+(['label','eye','air'].filter(k=>c[k]).map(k=>'<p>• '+FIND[k](p)+'</p>').join('')||'<p>ยังไม่ได้ตรวจ</p>')+'</div>',
+   items:[['ppe.chk:label','อ่านป้ายและวันทดสอบไฟฟ้า','',c.label],['ppe.chk:eye','ตรวจด้วยตา ทั้งด้านนอกและด้านใน','',c.eye],['ppe.chk:air','ทดสอบลม','ม้วนขอบกักลม บีบ ฟังเสียงรั่ว',c.air],['ppe.wear','ผ่าน สวมใช้งานพร้อมถุงมือหนังทับ'],['ppe.toss','ไม่ผ่าน ติดป้ายห้ามใช้ เบิกคู่ใหม่']].concat(o)}},
+ bench(){if(!G.meter)return{t:'โต๊ะเครื่องมือวัด',d:'เลือกเครื่องมือสำหรับวัดไฟตรงแรงดันสูง',mix:1,stay:1,items:[['bench.pick:cat3',MN.cat3,'สายวัดมีปลอกกันนิ้ว'],['bench.pick:cheap',MN.cheap,'หยิบง่าย อยู่ใกล้มือ'],['bench.pick:pen',MN.pen,'ไม่ต้องแตะขั้ว']]};
+  return{t:'โต๊ะเครื่องมือวัด',d:'ถืออยู่: '+MN[G.meter],stay:1,x:'<div class="lcd"><span>'+(G.lcd?G.lcd[1]:'')+'</span><b>'+(G.lcd?G.lcd[0]:'— V')+'</b></div>',items:[['bench.prove','ทดสอบกับแหล่งที่รู้ค่า','แบตเตอรี่ทดสอบ 12 V บนโต๊ะ'],['bench.swap','เปลี่ยนเครื่องมือวัด']]}}
+};
+function openStation(id,res){const m=MENU[id]();cur=id;let it=m.items.slice();if(m.mix)it.sort((a,b)=>(G.rk[a[0]]=G.rk[a[0]]||Math.random())-(G.rk[b[0]]=G.rk[b[0]]||Math.random()));
+ $('dBody').innerHTML='<p class="who">'+ST[id].n+'</p><h2>'+m.t+'</h2>'+(m.d?'<p>'+m.d+'</p>':'')+(m.x||'')+(it.length?'<div class="opt">'+it.map(i=>'<button class="o w'+(i[3]?' done':'')+'" data-a="'+i[0]+'"><b>'+i[1]+'</b>'+(i[2]||'')+'</button>').join('')+'</div>':'<p class="res ok">'+(m.none||'')+'</p>')
+  +(res?'<div class="res '+(res.ok?'ok':'no')+'" role="status">'+res.html+'</div>':'')+'<button class="bb alt" data-x>ปิด</button>';
+ $('ovD').hidden=false;$('dBody').scrollTop=res?1e4:0}
+function closeDlg(){$('ovD').hidden=true;cur=null;$('gl').focus()}
+function run(a,arg){if(!G||G.over||!A[a])return;const st=cur,r=A[a](arg);if(G.over)return;cut();sync();hud();if(!r)return;
+ r.ok?SFX.ok():SFX.bad();if(st&&(r.stay||MENU[st]().stay))openStation(st,r);else{closeDlg();say(r)}}
+$('dBody').onclick=e=>{const b=e.target.closest('[data-a]');if(b){const p=b.dataset.a.split(':');run(p[0],p[1])}else if(e.target.closest('[data-x]')){SFX.tap();closeDlg()}};
+function say(r){$('talk').className='hud'+(r.ok?'':' no');$('talk').innerHTML=r.html;$('talk').hidden=false;talkT=4+r.html.replace(/<[^>]+>/g,'').length/16}
+
+function nextHint(){const p=G.ppe;
+ if(G.phase===1){
+  if(!G.told)return['mate','แจ้งเพื่อนช่างว่าจะทำงานไฟฟ้าแรงสูง'];if(!G.cones)return['cones','กั้นพื้นที่และติดป้าย'];if(!p.on||!p.other)return['ppe','เลือก ตรวจ และสวมอุปกรณ์ป้องกันให้ครบ'];
+  if(!G.dtc&&G.sw==='ready')return['door','อ่านและบันทึกรหัสปัญหา'];if(G.sw==='ready')return['door','ปิดสวิตช์และนำกุญแจออกมา'];if(G.charge)return['charger','หยุดชาร์จและถอดสายชาร์จ'];
+  if(G.v12)return['hood','ปลดขั้วลบแบตเตอรี่ 12 V'];if(G.msd==='in')return['msd','ถอดปลั๊กบริการ'];if(G.msd==='seat')return['msd','หยิบปลั๊กบริการไปเก็บ'];if(!lockOK())return['lock','เก็บปลั๊กบริการและกุญแจในกล่อง ล็อก และติดป้าย'];
+  if(!G.meter||G.mBad||(!G.ref1&&!G.meas))return['bench','หยิบมิเตอร์ แล้วทดสอบกับแหล่งที่รู้ค่า'];if(G.t-G.offAt<WAIT)return['rest','รอให้ครบ 10 นาที (เหลือ '+fmt(WAIT-(G.t-G.offAt))+')'];
+  if(!G.meas||G.meas.t<G.offAt+WAIT||G.meas.pp>LIM)return['hood','วัดแรงดันที่ขั้วแรงสูง 3 จุด'];if(!G.ref2)return['bench','ทดสอบมิเตอร์ซ้ำกับแหล่งที่รู้ค่า'];return['hood','ปลอดไฟแล้ว เริ่มงานซ่อมได้']}
+ if(!G.p2.tools)return['hood','ตรวจขั้วต่อและเก็บเครื่องมือ'];if(!G.p2.clear)return['mate','แจ้งเพื่อนช่างให้พ้นพื้นที่และปลดแม่กุญแจของเขา'];if(G.box.locked||G.msd==='box')return['lock','ปลดแม่กุญแจและป้ายของตัวเอง'];
+ if(G.msd!=='in')return['msd','ใส่ปลั๊กบริการกลับ'];if(!G.v12)return['hood','ต่อขั้วลบแบตเตอรี่ 12 V'];if(G.cones)return['cones','เก็บกรวยและป้าย'];return['door','เปิดสวิตช์ ตรวจ READY']}
+
+/* ================= results ================= */
+const CARD='<div class="card"><p><b>ใบงาน:</b> เปลี่ยนสายแรงสูงที่อินเวอร์เตอร์ของรถยนต์ไฟฟ้า แบตเตอรี่ 400 V ไฟตรง รถเสียบชาร์จค้างอยู่</p><ul><li>คู่มือ: หลังปิดสวิตช์รออย่างน้อย 5 นาที · ฉลากบนอินเวอร์เตอร์: 10 นาที <b>ไม่ตรงกันให้ใช้ค่าที่นานกว่า</b></li><li>เกณฑ์ปลอดไฟในเกมนี้: ทุกจุดวัดต่ำกว่า 30 V</li><li>เวลาในเกมเดินเร็วกว่าจริง 6 เท่า และนั่งรอที่จุดพักรอได้</li><li>งานมี 2 ช่วง: ตัดไฟ ล็อก และยืนยัน แล้วจึงคืนสภาพและจ่ายไฟกลับ</li></ul><p class="note">ค่าทั้งหมดเป็นค่าสมมติของเกม งานจริงใช้ค่าและลำดับตามคู่มือของรถคันนั้น</p></div>';
+function showCard(first){$('hBody').innerHTML='<p class="who">'+(G?'โหมด'+G.mode:'')+'</p><h2>ใบงานและวิธีเล่น</h2>'+CARD+(first?'<button class="bb go" data-h="go">เริ่มงาน</button>':'<div class="two"><button class="bb go" data-h="go">เล่นต่อ</button><button class="bb alt" data-h="quit">เลิกรอบนี้</button></div>')
+ +'<p><b>เดิน:</b> จอยสติ๊กหรือ WASD · <b>หมุนกล้อง:</b> ลากบนจอ · <b>ใช้งาน:</b> เข้าใกล้ป้ายชื่อแล้วกดปุ่มขวาล่างหรือ E</p><h3>คุณภาพภาพ</h3>'+qUi();$('ovH').hidden=false}
+$('hBody').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;SFX.tap();$('ovH').hidden=true;if(b.dataset.h==='quit')home();else $('gl').focus()};
+function home(){playing=false;G=null;sync0();Object.assign(MATE,{x:-6,z:5,i:0,w:0,goal:null,p:[[-6,5.6],[-10.5,2.5],[-7.5,-4.5],[-5.5,-6.5]]});['ovD','ovH','ovR'].forEach(i=>$(i).hidden=true);$('ovZ').hidden=false;$('talk').hidden=true}
+const SCN={glove:{ok:'ถุงมือคู่แรกในตู้สภาพดี',expired:'ถุงมือคู่แรกในตู้เลยรอบทดสอบ 6 เดือน',pinhole:'ถุงมือคู่แรกในตู้มีรูรั่วที่ปลายนิ้ว',cut:'ถุงมือคู่แรกในตู้มีรอยบาดที่ร่องนิ้ว'},hv:{normal:'แรงดันลดลงตามปกติ',slow:'ตัวเก็บประจุคายประจุช้า ที่ 5 นาทียังเกิน 30 V',stuck:'แรงดันค้าง 186 V ไม่ลดลง ต้องหยุดงานและแจ้งผู้สอน'}};
+function result(o){const f=o.fatal,g=G.score>=90?'A':G.score>=80?'B':G.score>=70?'C':G.score>=60?'D':'F';let best='';
+ if(!f)try{const k='loto3d-best',b=JSON.parse(localStorage.getItem(k)||'{}');if(!(b[G.mode]>=G.score)){b[G.mode]=G.score;localStorage.setItem(k,JSON.stringify(b))}best=' · สูงสุดของเครื่องนี้ '+Math.max(b[G.mode]||0,G.score)}catch(e){}
+ const li=a=>a.map(x=>'<li>'+x+'</li>').join('');
+ let h=f?'<p class="who">รอบนี้จบ · เกิดอุบัติเหตุไฟฟ้าแรงสูง</p><h2>'+f[0]+'</h2><div class="card"><p><b>เกิดอะไรขึ้น:</b> '+f[1]+'</p><p><b>ที่ถูกต้อง:</b> '+f[2]+'</p></div><p class="note">ในงานจริง เหตุการณ์แบบนี้อาจทำให้บาดเจ็บสาหัสหรือเสียชีวิต จึงไม่มีโอกาสแก้ตัวเหมือนในเกม</p>'
+  :'<p class="who">โหมด'+G.mode+' · จบงาน</p><h2>'+(o.kind==='stop'?'หยุดงานได้ถูกต้อง':'ตัดไฟ ล็อก และคืนสภาพสำเร็จ')+'</h2><p><span class="grade">'+g+'</span><span class="big">'+G.score+'</span> จาก 100 คะแนน'+best+'</p>'
+   +(o.kind==='stop'?'<p>แรงดันค้างอยู่ 186 V แม้รอครบเวลา คนที่เชื่อแค่เวลารอจะถูกไฟดูด การหยุดงานและแจ้งผู้สอนคือการตัดสินใจที่ถูก รอบนี้จึงไม่มีช่วงคืนสภาพ</p>':'');
+ if(G.log.length)h+='<h3>จุดที่ควรทบทวน</h3><ul>'+li(G.log.map(l=>l.why+' <b>(−'+l.pts+')</b>'))+'</ul>';else if(!f)h+='<p>ไม่มีข้อผิดพลาดเลย '+(prac()?'ลองโหมดสอบเพื่อเจออุปกรณ์ชำรุดและเหตุการณ์ผิดปกติ':'ยอดเยี่ยม')+'</p>';
+ if(G.good.length)h+='<h3>สิ่งที่ทำได้ดี</h3><ul>'+li(G.good)+'</ul>';
+ h+='<h3>รอบนี้ซ่อนอะไรไว้</h3><ul>'+li([SCN.glove[G.sc.glove],G.sc.meter?'มิเตอร์ตัวแรกเสีย อ่านได้ 0 V ตลอด':'เครื่องมือวัดปกติ',SCN.hv[G.sc.hv],G.sc.mate?'เพื่อนช่างจะจ่ายไฟกลับ ถ้าไม่ได้ล็อกไว้':'ไม่มีคนมายุ่งกับรถ'])+'</ul>'
+  +'<p class="note">เกมฝึกลำดับความคิด ไม่ใช่คู่มือซ่อม ค่าในเกมเป็นค่าสมมติ งานจริงทำตามคู่มือของรถคันนั้นและอยู่ในความควบคุมของผู้สอน</p><p class="note">© 2569 ผศ.คุณากร อนุวัตพาณิชย์ หลักสูตรครุศาสตร์เครื่องกล มทร.ธัญบุรี · สื่อเพื่อการศึกษา สงวนสิทธิ์ ห้ามจำหน่ายหรือเผยแพร่โดยไม่ได้รับอนุญาต</p>'
+  +'<div class="two"><button class="bb go" data-r="again">เล่นอีกครั้ง</button><button class="bb alt" data-r="home">เปลี่ยนโหมด</button></div>';
+ $('rBody').innerHTML=h;$('ovR').className='ov'+(f?' dark':'');$('ovR').hidden=false;$('rBody').scrollTop=0}
+$('rBody').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;SFX.tap();const m=G.mode;$('ovR').hidden=true;if(b.dataset.r==='home')home();else{newGame(m);playing=true;showCard(1)}};
+
+/* ================= HUD and scene state ================= */
+function sync(){if(!G)return;const b=G.box;O.cones.visible=G.cones;O.cable.visible=G.charge;O.coil.visible=!G.charge;O.msd.visible=G.msd==='in';O.msdSeat.visible=G.msd==='seat';
+ O.lockMine.visible=b.locked;O.tag.visible=b.tag;O.keyOut.visible=b.keyOut;O.lockMate.visible=G.phase===2&&G.p2.mateLock;O.drl.visible=G.sw==='ready';
+ O.neg.position.set(G.v12?1.62:1.8,G.v12?.86:.63,G.v12?.48:.3);O.neg.rotation.z=G.v12?0:.9}
+function hud(){if(!G)return;$('hM').textContent='โหมด'+G.mode;$('hP').textContent='ช่วง '+G.phase+'/2';$('hS').textContent=prac()?G.score:'เฉลยตอนจบ';
+ const c=(t,v,k)=>'<span class="'+k+'">'+t+'<b>'+v+'</b></span>',m=G.meas;
+ $('chips').innerHTML=c('พื้นที่',G.cones?'กั้นแล้ว':'ยังไม่กั้น',G.cones?'ok':'')+c('ถุงมือ',G.ppe.on?'สวมแล้ว':'ไม่ได้สวม',G.ppe.on?'ok':'')+c('สวิตช์',G.sw==='ready'?'READY':'ปิด',G.sw==='ready'?'hv':'ok')+c('ชาร์จ',G.charge?'เสียบอยู่':'ถอดแล้ว',G.charge?'hv':'ok')
+  +c('12 V',G.v12?'ต่ออยู่':'ปลดแล้ว',G.v12?'':'ok')+c('ปลั๊กบริการ',{in:'เสียบอยู่',hand:'อยู่กับตัว',seat:'บนเบาะ',box:'ในกล่อง'}[G.msd],G.msd==='in'?'hv':'ok')+c('กล่องล็อก',G.box.locked?'ล็อกแล้ว':G.box.tag?'ติดป้าย':'ยังไม่ล็อก',G.box.locked?'ok':'')
+  +c('ผลวัด',!m?'ยังไม่วัด':G.meter==='pen'?'เงียบ':m.pp.toFixed(0)+' V',!m?'':m.pp>LIM?'hv':'ok')}
+function tick(){if(!G)return;$('hT').textContent=fmt(G.real);$('hW').innerHTML=G.sw==='ready'?'<span>สวิตช์รถ <b>READY</b></span>':G.swAt==null?'':'<span>หลังปิดสวิตช์ <b>'+fmt(G.t-G.swAt)+'</b></span><span>'+(G.phase===1&&G.t-G.swAt>=WAIT?'ครบ 10 นาที':'')+'</span>';
+ const q=prac()?'ขั้นต่อไป: '+nextHint()[1]:G.phase===1?'ช่วงที่ 1: ตัดไฟ ล็อก และยืนยันว่าปลอดไฟ แล้วเริ่มงานที่ห้องเครื่อง':'ช่วงที่ 2: คืนสภาพรถและจ่ายไฟกลับอย่างปลอดภัย';if($('q').textContent!==q)$('q').textContent=q}
+{const w=$('sndW'),ic=()=>w.setAttribute('d',mute?'M16 9l5 6M21 9l-5 6':'M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12');ic();$('snd').onclick=()=>{mute=!mute;try{localStorage.setItem('loto3d-mute',mute?'1':'0')}catch(e){}if(MG)MG.gain.value=mute?0:.85;ic()};$('help').onclick=()=>{if(G&&playing){SFX.tap();showCard()}}}
+
+/* ---------- picture quality ---------- */
+let QUAL='auto',FPS=60,PR=1.6,slow=0;try{const v=localStorage.getItem('loto3d-q');if(v==='hi'||v==='lo')QUAL=v}catch(e){}
+function applyQ(){slow=0;const lo=QUAL==='lo',hi=QUAL==='hi',fine=matchMedia('(pointer:fine)').matches;PR=hi?2.5:lo?.85:1.6;ren.shadowMap.enabled=!lo;const s=hi?(fine?4096:2048):(fine?2048:1024);
+ if(sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});resize()}
+const qUi=()=>'<div class="qsel">'+[['auto','อัตโนมัติ'],['hi','ภาพสวย'],['lo','ภาพลื่น']].map(q=>'<button data-q="'+q[0]+'" aria-pressed="'+(QUAL===q[0])+'">'+q[1]+'</button>').join('')+'</div>';
+document.addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b||!ren)return;QUAL=b.dataset.q;try{localStorage.setItem('loto3d-q',QUAL)}catch(x){}document.querySelectorAll('[data-q]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.q===QUAL));applyQ()});
+
+/* ================= controls and loop ================= */
+let yaw=0,pit=.52,jx=0,jy=0,dragT=0;const KEY={};
+const busy=()=>!playing||!G||G.over||['ovD','ovH','ovR','ovZ'].some(i=>!$(i).hidden);
+function interact(){if(busy()||!near)return;SFX.tap();openStation(near.id)}
+$('act').onclick=interact;
+addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;KEY[e.code]=1;if(e.code==='Escape'&&!$('ovD').hidden)closeDlg();if(busy())return;if(/^Arrow|Space/.test(e.code))e.preventDefault();if((e.code==='KeyE'||e.code==='Enter'||e.code==='Space')&&e.target.tagName!=='BUTTON'&&!e.repeat)interact()});
+addEventListener('keyup',e=>{KEY[e.code]=0});addEventListener('blur',()=>{for(const k in KEY)KEY[k]=0;jx=jy=0});
+{const s=$('stick');let id=null;const mv=e=>{const r=s.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/46,y=(e.clientY-r.top-r.height/2)/46,l=Math.max(1,Math.hypot(x,y));jx=x/l;jy=y/l;$('knob').style.transform='translate('+jx*36+'px,'+jy*36+'px)'};
+ s.onpointerdown=e=>{id=e.pointerId;s.setPointerCapture(id);mv(e);e.preventDefault()};s.onpointermove=e=>{if(e.pointerId===id)mv(e)};s.onpointerup=s.onpointercancel=()=>{id=null;jx=jy=0;$('knob').style.transform=''};
+ const c=$('gl');let q=null,lx,ly;c.onpointerdown=e=>{q=e.pointerId;lx=e.clientX;ly=e.clientY;c.setPointerCapture(q)};c.onpointermove=e=>{if(e.pointerId!==q)return;yaw-=(e.clientX-lx)*.006;pit=Math.max(.2,Math.min(1.15,pit+(e.clientY-ly)*.004));lx=e.clientX;ly=e.clientY;dragT=1.2};c.onpointerup=c.onpointercancel=()=>{q=null}}
+function hit(x,z){const r=.34;if(Math.abs(x)>W2-.5||Math.abs(z)>D2-.5)return true;return SOL.some(s=>x>s[0]-r&&x<s[1]+r&&z>s[2]-r&&z<s[3]+r)}
+function resize(){const w=innerWidth,h=innerHeight;ren.setPixelRatio(Math.min(devicePixelRatio||1,PR));ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?62:52;cam.updateProjectionMatrix()}
+addEventListener('resize',()=>ren&&resize());
+
+let last=0,tm=0,mapT=0,hudT=0;
+function mateStep(dt){const m=MATE,g=FOLK.mate;let tx,tz;
+ const put=()=>{g.position.set(m.x,0,m.z);g.rotation.y=m.ry;ST.mate.x=m.x;ST.mate.z=m.z;ST.mate.lb.position.set(m.x,2.3,m.z)};
+ if(m.goal){[tx,tz]=m.goal}else if(G&&(G.over||(G.phase===2&&!G.p2.clear))){swing(g,0,0);put();return}else{[tx,tz]=m.p[m.i]}
+ const dx=tx-m.x,dz=tz-m.z,d=Math.hypot(dx,dz),close=player&&Math.hypot(player.x-m.x,player.z-m.z)<1.3;
+ if(close&&!m.goal){swing(g,0,0);m.ry=Math.atan2(player.x-m.x,player.z-m.z)}else if(m.w>0){m.w-=dt;swing(g,0,0)}else if(d<.15){if(m.goal){m.goal=null;m.p=[[-9.2,-3.6],[-11,1.5],[-8.5,3.5]];m.i=0;m.w=3}else{m.i=(m.i+1)%m.p.length;m.w=2.5}}
+ else{m.x+=dx/d*1.6*dt;m.z+=dz/d*1.6*dt;m.ry=Math.atan2(dx,dz);m.t+=dt*5;swing(g,m.t,.5)}
+ put()}
+function step(dt){tm+=dt;const b=busy();
+ if(!RM||playing)mateStep(dt);
+ if(!playing){const a=RM?.5:tm*.1;cam.position.set(Math.sin(a)*10.5,5.4,Math.cos(a)*10.5);cam.lookAt(0,cam.aspect<1?-2.2:.8,0);sun.position.set(-8,20,11);sun.target.position.set(0,0,0);$('act').hidden=true;HM.visible=arrow.visible=ring.visible=false;return}
+ if(G&&!G.over&&$('ovH').hidden&&$('ovR').hidden){G.t+=dt*SPEED;G.real+=dt}
+ let ix=b?0:jx+(KEY.KeyD||KEY.ArrowRight?1:0)-(KEY.KeyA||KEY.ArrowLeft?1:0),iz=b?0:jy+(KEY.KeyS||KEY.ArrowDown?1:0)-(KEY.KeyW||KEY.ArrowUp?1:0);const l=Math.hypot(ix,iz);if(l>1){ix/=l;iz/=l}
+ const p=player,sp=4.8,mv=Math.min(1,l);
+ if(mv>.12){const c=Math.cos(yaw),s=Math.sin(yaw),dx=(ix*c+iz*s)*sp*dt,dz=(-ix*s+iz*c)*sp*dt,stuck=hit(p.x,p.z);if(stuck||!hit(p.x+dx,p.z))p.x=Math.max(-W2+.6,Math.min(W2-.6,p.x+dx));if(stuck||!hit(p.x,p.z+dz))p.z=Math.max(-D2+.6,Math.min(D2-.6,p.z+dz));
+  const a=Math.atan2(dx,dz);let d=a-p.ry;d=Math.atan2(Math.sin(d),Math.cos(d));p.ry+=d*Math.min(1,dt*12);{const o=Math.floor(p.t/Math.PI);p.t+=dt*sp*2.1*mv;if(Math.floor(p.t/Math.PI)>o)SFX.step()}if(dragT<=0)yaw-=ix*dt*.9}
+ dragT-=dt;p.v+=((mv>.12?1:0)-p.v)*Math.min(1,dt*10);p.g.position.set(p.x,0,p.z);p.g.rotation.y=p.ry;swing(p.g,p.t,p.v*.75);ring.visible=true;ring.position.x=p.x;ring.position.z=p.z;
+ let nb=null,nd=1;for(const id in ST){const s=ST[id],d=Math.hypot(p.x-s.x,p.z-s.z);if(d/s.r<nd){nd=d/s.r;nb=s}}
+ near=nb;const A_=$('act');A_.hidden=b||!nb;if(nb){const t=(nb.id==='mate'||nb.id==='desk'?'คุย':'ใช้งาน')+'<small>'+nb.n+'</small>';if(A_._t!==t)A_.innerHTML=A_._t=t}
+ const h=G&&prac()&&!G.over?ST[nextHint()[0]]:null;HM.visible=!!h;arrow.visible=!!h&&Math.hypot(h.x-p.x,h.z-p.z)>h.r;
+ if(h){HM.position.set(h.lb.position.x,h.h+.55+Math.sin(tm*3)*.08,h.lb.position.z);HM.rotation.y=tm*2;const a=Math.atan2(h.x-p.x,h.z-p.z);arrow.position.set(p.x+Math.sin(a)*.75,.06,p.z+Math.cos(a)*.75);arrow.rotation.y=a}
+ if(talkT>0&&!b){talkT-=dt;if(talkT<=0)$('talk').hidden=true}
+ hudT-=dt;if(hudT<=0){hudT=.25;tick()}
+ const D=cam.aspect<1?8.6:7.4,cy=1.5+Math.sin(pit)*D,cr=Math.cos(pit)*D;cam.position.set(p.x+Math.sin(yaw)*cr,cy,p.z+Math.cos(yaw)*cr);cam.lookAt(p.x,1.4,p.z);
+ sun.position.set(p.x-8,20,p.z+11);sun.target.position.set(p.x,0,p.z);mapT-=dt;if(mapT<=0){mapT=.12;drawMap()}
+}
+function drawMap(){const x=$('map').getContext('2d'),X=v=>8+(v+W2)*8,Y=v=>6+(v+D2)*8;x.clearRect(0,0,224,164);x.fillStyle='rgba(255,255,255,.1)';x.fillRect(8,6,208,152);x.fillStyle='rgba(255,255,255,.3)';SOL.forEach(s=>x.fillRect(X(s[0]),Y(s[2]),(s[1]-s[0])*8,(s[3]-s[2])*8));
+ const h=G&&prac()&&!G.over?nextHint()[0]:null;for(const id in ST){const s=ST[id];x.fillStyle=id===h?'#F6B93B':'#5FD3DD';x.beginPath();x.arc(X(s.x),Y(s.z),id===h?8:5,0,7);x.fill()}
+ x.save();x.translate(X(player.x),Y(player.z));x.rotate(-player.ry);x.fillStyle='#fff';x.beginPath();x.moveTo(0,11);x.lineTo(7,-7);x.lineTo(-7,-7);x.fill();x.restore()}
+function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000||0;last=t;if(document.hidden)return;step(Math.min(.05,raw));
+ {const k=2*Math.tan(cam.fov*Math.PI/360)/innerHeight*24;for(const id in ST){const l=ST[id].lb,h=Math.max(l.userData.h,k*cam.position.distanceTo(l.position));l.scale.set(h*l.userData.a,h,1)}}
+ ren.render(scene,cam);
+ if(raw>0&&raw<.5)FPS+=(1/raw-FPS)*.06;if(playing&&raw<.5){slow=raw>.034?slow+1:Math.max(0,slow-1);if(slow>70&&QUAL==='auto'&&PR>.8){PR=Math.max(.75,PR-.3);slow=0;if(PR<1.1){ren.shadowMap.enabled=false;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}resize()}}}
+function fail(m){$('zMsg').textContent=m;$('zMsg').className='res no'}
+(async()=>{if(!T){fail('โหลดระบบ 3 มิติไม่ได้ ตรวจอินเทอร์เน็ตแล้วเปิดหน้านี้ใหม่');return}
+ try{await Promise.race([Promise.all([document.fonts.load('600 40px Kanit','โรงซ่อม'),document.fonts.load('500 40px Kanit','โรงซ่อม')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
+ try{build()}catch(e){console.error(e);fail('เครื่องนี้แสดงภาพ 3 มิติไม่ได้');return}
+ sync0();applyQ();$('qS').innerHTML=qUi();$('zMsg').hidden=true;document.querySelectorAll('#zBody [data-m]').forEach(b=>{b.disabled=false;b.onclick=()=>{SFX.tap();$('ovZ').hidden=true;newGame(b.dataset.m);playing=true;showCard(1)}});requestAnimationFrame(loop)})();
+/* the scene before a game starts: car on charge, nothing placed */
+function sync0(){O.cable.visible=O.msd.visible=O.drl.visible=true;O.cones.visible=false;O.msdSeat.visible=false;O.lockMine.visible=O.lockMate.visible=O.tag.visible=O.keyOut.visible=false;O.coil.visible=false;O.neg.position.set(1.62,.86,.48);mateStep(0)}
+/* for automatic play-testing */
+window.__W={ST,A,MENU,hit,SOL,get G(){return G},get player(){return player},get near(){return near},step,run:(st,a,arg)=>{cur=st;run(a,arg)},open:openStation,start:(m,sc)=>{$('ovZ').hidden=true;$('ovH').hidden=true;$('ovR').hidden=true;newGame(m,sc);playing=true},volt,nextHint,info:()=>ren.info.render};
+
+}
+</script>
+</body>
+</html>
