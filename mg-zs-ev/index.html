@@ -46,7 +46,7 @@ dl{margin:0 0 18px;border-top:1px solid var(--line)}dl div{display:grid;grid-tem
 <section id="s2" hidden><h2>เข้าสู่บทเรียน</h2><p class="sub">กรอกข้อมูล แล้วใส่รหัสผ่านที่ได้รับ</p>
 <div class="pick"><span class="ic" id="pi"></span><b id="pn"></b><button class="txt" type="button" id="back">เปลี่ยน</button></div>
 <form id="f" novalidate><p class="tr" id="tr"></p>
-<div id="ask"><div id="fs"><div class="f"><label for="pre">คำนำหน้า</label><select class="t" id="pre"><option value="">เลือกคำนำหน้า</option><option>นาย</option><option>นางสาว</option><option>นาง</option><option>ว่าที่ ร.ต.</option><option>ว่าที่ ร.ต.หญิง</option><option value="อื่น ๆ">อื่น ๆ (กรอกเอง)</option></select><input class="t" id="prx" aria-label="ระบุคำนำหน้า" maxlength="40" autocomplete="off" placeholder="ระบุคำนำหน้า เช่น ผศ. ดร. พระ สิบเอก" style="margin-top:8px" hidden><p class="er" id="eq" role="alert"></p></div>
+<div id="ask"><div id="fs"><div class="f"><label for="pre">คำนำหน้า</label><input class="t" id="pre" maxlength="40" autocomplete="honorific-prefix" placeholder="เช่น นาย นางสาว ผศ. ดร."><p class="er" id="eq" role="alert"></p></div>
 <div class="f"><label for="nm">ชื่อ–นามสกุล</label><input class="t" id="nm" autocomplete="name" maxlength="100" placeholder="ไม่ต้องใส่คำนำหน้า"><p class="er" id="en" role="alert"></p></div>
 <div class="f" id="fsid"><label for="sid">รหัสนักศึกษา</label><input class="t" id="sid" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="เช่น 123456789012-3"><p class="er" id="es" role="alert"></p></div></div>
 <div class="f" id="fl"><span id="ll">ระดับที่สอน</span><div class="seg" id="seg" role="group" aria-labelledby="ll"><button type="button" aria-pressed="false">อาชีวศึกษา</button><button type="button" aria-pressed="false">มหาวิทยาลัย</button></div><p class="er" id="el" role="alert"></p></div>
@@ -90,12 +90,12 @@ dl{margin:0 0 18px;border-top:1px solid var(--line)}dl div{display:grid;grid-tem
   function lab(a,b,d,e){$('lo').textContent=a;$('org').placeholder=b;$('lj').textContent=d;$('job').placeholder=e}
   function lev(t){lv=t;[].forEach.call($('seg').children,function(b){b.setAttribute('aria-pressed',b.textContent===t)});if(LV[t]){lab.apply(null,LV[t]);t==='มหาวิทยาลัย'?sug('uni','fac'):sug('','dep')}}
   function off(v){$('org').disabled=$('job').disabled=v}
-  function setup(){clr();lev('');$('prx').hidden=true;$('prx').value=$('pre').value=$('nm').value=$('sid').value=$('role').value=$('org').value=$('job').value='';$('none').checked=false;off(false);
+  function setup(){clr();lev('');$('pre').value=$('nm').value=$('sid').value=$('role').value=$('org').value=$('job').value='';$('none').checked=false;off(false);
     $('fl').hidden=!c.lv;$('fr').hidden=!c.role;$('fo').hidden=$('fj').hidden=!c.org;$('no').hidden=!c.free;
     $('fsid').hidden=!c.st;$('tr').textContent=LOGON?'ระบบจะบันทึกชื่อ หมวดผู้ใช้ '+(c.st?'รหัสนักศึกษา ':'หน่วยงาน ')+'และบทที่คุณเปิดพร้อมวันเวลา ส่งให้อาจารย์ผู้ดูแลสื่อ เพื่อใช้ในการสอนและปรับปรุงสื่อ'+(c.st?' ผลแบบฝึกหัดจะส่งเมื่อคุณกดส่ง':''):'ข้อมูลที่กรอกเก็บไว้ในเครื่องนี้เท่านั้น ยังไม่ส่งให้ใคร'+(c.st?' ชื่อและรหัสนักศึกษาจะส่งให้อาจารย์เมื่อคุณกดส่งแบบฝึกหัด':'');sug(c.own||c.id==='expert'?'uni':'',c.own?'fac':'job');
     if(c.org){lab(c.org[0],c.org[1],c.job[0],c.job[1]);$('org').value=c.org[2]||'';$('job').value=c.job[2]||''}}
   function check(){clr();var B=[],n=$('none').checked;
-    if(!V('pre'))B.push(['eq','เลือกคำนำหน้า',$('pre')]);else if(V('pre')==='อื่น ๆ'&&!V('prx'))B.push(['eq','ระบุคำนำหน้า',$('prx')]);if(!/^\S+\s+\S/.test(V('nm')))B.push(['en',V('nm')?'กรอกทั้งชื่อและนามสกุล เว้นวรรคคั่น':'กรอกชื่อและนามสกุล',$('nm')]);if(c.st){dash();if(!/^\d{9,12}-\d$/.test(V('sid')))B.push(['es',V('sid')?'รหัสนักศึกษายังไม่ครบ':'กรอกรหัสนักศึกษา',$('sid')])}
+    if(!V('pre'))B.push(['eq','กรอกคำนำหน้า',$('pre')]);if(!/^\S+\s+\S/.test(V('nm')))B.push(['en',V('nm')?'กรอกทั้งชื่อและนามสกุล เว้นวรรคคั่น':'กรอกชื่อและนามสกุล',$('nm')]);if(c.st){dash();if(!/^\d{9,12}-\d$/.test(V('sid')))B.push(['es',V('sid')?'รหัสนักศึกษายังไม่ครบ':'กรอกรหัสนักศึกษา',$('sid')])}
     if(c.lv&&!lv)B.push(['el','เลือกระดับที่สอน',$('seg').children[0]]);if(c.role&&!V('role'))B.push(['er','ระบุสถานะของคุณ',$('role')]);
     if(c.org&&!n&&!V('org'))B.push(['eo','กรอก'+$('lo').textContent,$('org')]);if(c.org&&!n&&!V('job'))B.push(['ej','กรอก'+$('lj').textContent,$('job')]);
     if(!V('pass'))B.push(['ep','กรอกรหัสผ่าน',$('pass')]);B.forEach(function(b){$(b[0]).textContent=b[1]});if(B.length)B[0][2].focus();return !B.length}
@@ -128,11 +128,10 @@ dl{margin:0 0 18px;border-top:1px solid var(--line)}dl div{display:grid;grid-tem
   $('seg').onclick=function(e){if(e.target.tagName==='BUTTON'){lev(e.target.textContent);$('el').textContent=''}};$('none').onchange=function(){off($('none').checked);$('eo').textContent=$('ej').textContent=''};
   $('f').addEventListener('input',function(e){var b=e.target.closest('.f'),x=b&&b.querySelector('.er');if(x)x.textContent=''});
 
-  $('pre').onchange=function(){var o=$('pre').value==='อื่น ๆ';$('prx').hidden=!o;if(o)$('prx').focus();else $('prx').value=''};
   $('sid').oninput=function(){dash(true)};$('sid').onblur=function(){dash()};
   $('back').onclick=function(){c=null;$('e1').textContent='';show(1)};
   $('eye').onclick=function(){var s=$('pass').type==='password';$('pass').type=s?'text':'password';$('eye').textContent=s?'ซ่อน':'แสดง';$('eye').setAttribute('aria-pressed',s)};
-  $('f').onsubmit=function(e){e.preventDefault();var code=$('pass').value.trim(),k=c;if(!check())return;busy(true);var fr=k.org&&!$('none').checked;pend={c:k.n,p:V('pre')==='อื่น ๆ'?V('prx'):V('pre'),n:V('nm').replace(/\s+/g,' '),s:k.st?V('sid'):'',o:fr?V('org'):'',j:fr?V('job'):'',x:k.lv?lv:k.role?V('role'):''};
+  $('f').onsubmit=function(e){e.preventDefault();var code=$('pass').value.trim(),k=c;if(!check())return;busy(true);var fr=k.org&&!$('none').checked;pend={c:k.n,p:V('pre').replace(/\s+/g,' '),n:V('nm').replace(/\s+/g,' '),s:k.st?V('sid'):'',o:fr?V('org'):'',j:fr?V('job'):'',x:k.lv?lv:k.role?V('role'):''};
     derive(code).then(function(raw){return run(raw,k.own&&!$('keep').checked?'tab':'keep',k.own?'host':'student',k.n)}).catch(function(err){busy(false);say(err&&err.message==='code'?'รหัสผ่านไม่ถูกต้องสำหรับหมวด'+k.n:'โหลดบทเรียนไม่ได้ ตรวจการเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่');$('pass').select()})};
   var v=null;try{v=JSON.parse(sessionStorage.getItem(LS)||localStorage.getItem(LS))}catch(e){}
   var w0=null;try{w0=JSON.parse(sessionStorage.getItem('mgzs-who')||localStorage.getItem('mgzs-who'))}catch(e){}
