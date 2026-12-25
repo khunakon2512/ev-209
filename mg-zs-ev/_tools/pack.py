@@ -37,10 +37,10 @@ def pack(src,out,cfgfile):
     json.dump({'accounts':keys},open(os.path.join(out,'keys.json'),'w',encoding='utf8'),ensure_ascii=False)
     shell=open(os.path.join(HERE,'shell.html'),encoding='utf8').read(); extra={k:open(os.path.join(HERE,k+'.js'),encoding='utf8').read() for k in ('acct','wm','exam','hist')}
     # exercises: address of the teacher's web app (public by nature); empty file = not connected yet
-    u=os.path.join(HERE,'exam-url.txt'); extra['exam']=extra['exam'].replace('{{EXAM_URL}}',open(u,encoding='utf8').read().strip() if os.path.exists(u) else '')
+    u=os.path.join(HERE,'exam-url.txt'); url=open(u,encoding='utf8').read().strip() if os.path.exists(u) else ''; extra['exam']=extra['exam'].replace('{{EXAM_URL}}',url)
     # the list of lessons (hub.html) is the front page of the site: same sign-in screen, files next to keys.json
     hub=open(os.path.join(HERE,'hub.html'),encoding='utf8').read(); assert hub.count('<div class="credit">')==1
-    face=lambda title,sub,root:shell.replace('{{TITLE}}',title).replace('{{SUB}}',sub).replace('{{ROOT}}',root).replace('{{SALT}}',SALT.hex()).replace('{{ITER}}',str(ITER))
+    face=lambda title,sub,root:shell.replace('{{TITLE}}',title).replace('{{SUB}}',sub).replace('{{ROOT}}',root).replace('{{SALT}}',SALT.hex()).replace('{{ITER}}',str(ITER)).replace('{{LOG}}','1' if url else '')   # the sign-in page says that names and lessons are recorded only once the Sheet is connected
     for v in ('wm','clean'):
         p=os.path.join(out,f'page.{v}.enc')
         if v in used: open(p,'wb').write(enc(K[v],json.dumps({'files':{'index.html':hub.replace('<div class="credit">','<script>'+extra['exam']+'</script>\n<script>'+extra['hist']+'</script>\n'+('<script>'+extra['wm']+'</script>\n' if v=='wm' else '')+'<div class="credit">')},'blobs':[]},ensure_ascii=False).encode()))
